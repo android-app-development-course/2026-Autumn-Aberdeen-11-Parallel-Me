@@ -4,13 +4,15 @@
 
 What could you learn about working as a photographer with four hours a week and a budget of ¥300? **Parallel Me** turns a career you are curious about into a short, editable plan. Try a day in a pixel-art world, change one decision, then see what you would actually do with the time you have.
 
-**Phase 3 · Android preview 1.0.0** · Android 8.0+ · Simplified Chinese interface
+**Phase 3 · Android preview 1.0.1** · Android 8.0+ · Simplified Chinese interface
 
-[Download the preview APK (11.4 MiB)](downloads/ParallelMe-1.0.0.apk?raw=true) · [Run or build the app](ParallelMe/README.md) · [Verification notes](ParallelMe/Verification.md)
+[Download the preview APK (11.4 MiB)](downloads/ParallelMe-1.0.1.apk?raw=true) · [Run or build the app](ParallelMe/README.md) · [Verification notes](ParallelMe/Verification.md)
 
 ![The home screen, avatar editor and a morning scene in a photographer's day](docs/images/parallel-me.png)
 
 *Android UI renders from the automated walkthrough. The demo account follows Lin Yue as she explores photography in Guangzhou.*
+
+**Update for 1.0.0 users.** Install 1.0.1 over the previous preview to fix first-time demo login on Android. The two distributed APKs use the same signing key. Existing local progress is preserved.
 
 ## One decision changes the day
 
@@ -45,7 +47,7 @@ The avatar editor pairs **14 hairstyles** with **six face shapes**. Small choice
 - **With a model.** An optional computer-hosted Qwen model selects a practice exercise and a reflection prompt. The app checks time and budget constraints. The source also includes an optional remote model adapter. No model weights or API keys are required for the basic walkthrough.
 - **Simulated services.** Community posts, hosts, bookings, membership, payments and signing are local demonstrations. There are no live hosts, transactions, insurance policies or cross-device accounts. Use fictional details for testing.
 
-The current build passed **19 Android-side automated tests** and **five guide tests**. The Android UI was exercised with Robolectric on API 35. Physical devices, compatibility testing and participant feedback are still pending. [Read the test conditions and open questions](ParallelMe/Verification.md).
+The current build passed **22 Android-side automated tests** and **five guide tests**. The Android UI was exercised with Robolectric on API 35. Physical devices, compatibility testing and participant feedback are still pending. [Read the test conditions and open questions](ParallelMe/Verification.md).
 
 ## Team
 

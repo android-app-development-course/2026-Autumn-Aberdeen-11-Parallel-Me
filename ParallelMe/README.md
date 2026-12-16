@@ -1,8 +1,12 @@
 # Run Parallel Me
 
-[Project and screenshots](../README.md) · [Download the preview APK](../downloads/ParallelMe-1.0.0.apk?raw=true) · [Verification](Verification.md)
+[Project and screenshots](../README.md) · [Download the preview APK](../downloads/ParallelMe-1.0.1.apk?raw=true) · [Verification](Verification.md)
 
-Version 1.0.0 is a debug-signed Android course preview. It supports Android 8.0 (API 26) and newer. Screens are in Simplified Chinese. The labels below describe the controls in English.
+Version 1.0.1 is a debug-signed Android course preview. It supports Android 8.0 (API 26) and newer. Screens are in Simplified Chinese. The labels below describe the controls in English.
+
+## Updating from 1.0.0
+
+Install the new preview over the original APK. The demo now opens without generating a password verifier. Personal accounts still require a password. If your own profile opens first, use the last tab, scroll down and sign out to reach the demo button.
 
 ## Try the app without building
 
@@ -16,7 +20,7 @@ If virtualization is unavailable, connect a trusted [physical Android device](ht
 
 ```sh
 adb devices
-adb install -r downloads/ParallelMe-1.0.0.apk
+adb install -r downloads/ParallelMe-1.0.1.apk
 ```
 
 Open the app on the phone. To control it from the computer, select the device in Android Studio's **Running Devices** window and start mirroring. Disable USB debugging when finished if you no longer need it.

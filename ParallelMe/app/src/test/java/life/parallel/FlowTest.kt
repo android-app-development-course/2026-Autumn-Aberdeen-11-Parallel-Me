@@ -56,6 +56,57 @@ class FlowTest {
     }
 
     @Test
+    fun firstDemoHasNoPasswordAndRestoresProgress() {
+        val dao = Archive.open(ui.activity.application).profiles()
+        ui.mainClock.advanceTimeBy(1600)
+        ui.waitUntil(15000) { ui.onAllNodesWithText("使用演示账号").fetchSemanticsNodes().isNotEmpty() }
+        // The Robolectric test database may retain the demo from earlier cases in this class.
+        kotlinx.coroutines.runBlocking { dao.remove(DEMO) }
+        Assert.assertNull(kotlinx.coroutines.runBlocking { dao.load(DEMO) })
+        click("使用演示账号")
+        ui.waitUntil(10000) { !v.busy && v.user == DEMO }
+        val profile = kotlinx.coroutines.runBlocking { checkNotNull(dao.load(DEMO)) }
+        Assert.assertTrue(profile.salt.isEmpty() && profile.verifier.isEmpty())
+        Assert.assertEquals("world", v.route)
+        Assert.assertEquals(200, v.life.gems)
+        Assert.assertEquals(4, v.life.jobs.size)
+        ui.runOnIdle { v.save(v.life.copy(look = v.life.look.copy(hair = 3))) }
+        ui.runOnIdle { v.logout() }
+        ui.waitUntil(10000) { !v.busy && v.user.isBlank() }
+        ui.waitUntil(10000) { ui.onAllNodesWithText("使用演示账号").fetchSemanticsNodes().isNotEmpty() }
+        ui.runOnIdle { v.auth(DEMO, "normal-password", create = true) }
+        Assert.assertEquals("", v.user)
+        click("使用演示账号")
+        ui.waitUntil(10000) { v.user == DEMO }
+        Assert.assertEquals(3, v.life.look.hair)
+        ui.runOnIdle { v.logout(delete = true) }
+        ui.waitUntil(10000) { !v.busy }
+    }
+
+    @Test
+    fun personalAccountRejectsIncorrectPassword() {
+        ui.waitUntil(10000) { v.ready }
+        ui.runOnIdle { v.auth("试用用户", "right-pass", create = true) }
+        ui.waitUntil(15000) { v.user == "试用用户" }
+        ui.runOnIdle { v.logout() }
+        ui.waitUntil(10000) { !v.busy }
+        ui.runOnIdle { v.auth("试用用户", "wrong-pass") }
+        ui.waitUntil(15000) { !v.busy }
+        Assert.assertEquals("", v.user)
+        ui.runOnIdle { v.auth("试用用户", "right-pass") }
+        ui.waitUntil(15000) { v.user == "试用用户" }
+    }
+
+    @Test
+    fun onlyFullStorageErrorsSuggestFreeingSpace() {
+        Assert.assertTrue(
+            accountError(android.database.sqlite.SQLiteFullException()).contains("空间不足")
+        )
+        Assert.assertFalse(accountError(IllegalArgumentException("password empty")).contains("空间"))
+        Assert.assertFalse(accountError(java.security.InvalidKeyException()).contains("空间"))
+    }
+
+    @Test
     fun freshAccount() {
         ui.mainClock.advanceTimeBy(1600)
         ui.waitUntil(10000) { ui.onAllNodesWithText("创建账号").fetchSemanticsNodes().isNotEmpty() }

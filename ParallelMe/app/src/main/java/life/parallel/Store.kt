@@ -4,7 +4,10 @@ import android.app.*
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.sqlite.SQLiteException
+import android.database.sqlite.SQLiteFullException
 import android.os.Build
+import android.util.Log
 import androidx.compose.runtime.*
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
@@ -14,6 +17,9 @@ import androidx.room.*
 import androidx.room.Entity
 import androidx.work.*
 import com.google.gson.Gson
+import com.google.gson.JsonParseException
+import java.io.IOException
+import java.security.GeneralSecurityException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Duration
@@ -88,6 +94,19 @@ private val reminders = booleanPreferencesKey("notify")
 private val server = stringPreferencesKey("endpoint")
 private val voice = booleanPreferencesKey("speech")
 const val DEMO = "林悦 · 演示"
+
+// The reserved demo profile has no password. Keep the existing non-null Room columns.
+private fun demoAccount() = Account(DEMO, byteArrayOf(), byteArrayOf(), json.toJson(sample()))
+
+internal fun accountError(error: Exception): String =
+    when (error) {
+        is SQLiteFullException -> "设备空间不足，请腾出空间后再试"
+        is SQLiteException -> "本地账号数据库暂时无法访问，请重新打开应用"
+        is JsonParseException -> "无法读取账号进度，请保留应用数据并反馈问题"
+        is GeneralSecurityException -> "设备无法完成密码校验，请重试"
+        is IOException -> "无法读写本机登录状态，请重试"
+        else -> "暂时无法打开本地账号，请重试或反馈问题"
+    }
 
 fun sample(): Life {
     val w = Wish(goal = "看看摄影师怎样用光线讲故事", known = questions.keys.toSet())
@@ -227,14 +246,23 @@ class World(val app: Application) : AndroidViewModel(app) {
                     val acc =
                         if (found == null) {
                             if (!demo && !create) return@withLock say("账号或密码不正确")
-                            val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-                            Account(
-                                    n,
-                                    salt,
-                                    withContext(Dispatchers.Default) { verify(pass, salt) },
-                                    json.toJson(if (demo) sample() else Life(name = n)),
-                                )
-                                .also { dao.create(it) }
+                            val account =
+                                withContext(Dispatchers.Default) {
+                                    if (demo) {
+                                        demoAccount()
+                                    } else {
+                                        val salt =
+                                            ByteArray(16).also { SecureRandom().nextBytes(it) }
+                                        Account(
+                                            n,
+                                            salt,
+                                            verify(pass, salt),
+                                            json.toJson(Life(name = n)),
+                                        )
+                                    }
+                                }
+                            dao.create(account)
+                            account
                         } else {
                             if (
                                 !demo &&
@@ -251,8 +279,11 @@ class World(val app: Application) : AndroidViewModel(app) {
                     app.settings.edit { it[session] = n }
                     enter(acc)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                say("无法打开本地账号，请检查设备存储")
+                Log.e("ParallelMe.Auth", "Local account failure: " + e.javaClass.simpleName)
+                say(accountError(e))
             } finally {
                 busy = false
             }
