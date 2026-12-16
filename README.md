@@ -1,101 +1,56 @@
-# 2026-Autumn-Aberdeen-11-Parallel-Me
-Parallel Me is a proposed mobile app for exploring alternative life possibilities through AI-assisted scenarios and real-world experiments.
-
 # Parallel Me | Life Exploration Lab
 
-> Before you change your life, try another one.
+*Before you change your life, try another one.*
 
-## 1. Project Overview
+What could you learn about working as a photographer with four hours a week and a budget of ¥300? **Parallel Me** turns a career you are curious about into a short, editable plan. Try a day in a pixel-art world, change one decision, then see what you would actually do with the time you have.
 
-Parallel Me is a proposed mobile application that helps adults explore alternative life possibilities before making major life changes.
+**Phase 3 · Android preview 1.0.0** · Android 8.0+ · Simplified Chinese interface
 
-The app aims to help users rediscover deferred ambitions, explore possible futures, learn from real people's experiences, and test new identities through small, structured life experiments.
+[Download the preview APK (11.4 MiB)](downloads/ParallelMe-1.0.0.apk?raw=true) · [Run or build the app](ParallelMe/README.md) · [Verification notes](ParallelMe/Verification.md)
 
-Parallel Me is designed to help users make informed choices about their lives. It does not encourage users to abandon their existing responsibilities or make drastic decisions without reflection.
+![The home screen, avatar editor and a morning scene in a photographer's day](docs/images/parallel-me.png)
 
-## 2. Problem Statement
+*Android UI renders from the automated walkthrough. The demo account follows Lin Yue as she explores photography in Guangzhou.*
 
-Many adults have established careers, families, and responsibilities, but may have postponed personal ambitions or alternative life paths.
+## One decision changes the day
 
-Traditional productivity, learning, and social applications address specific needs, while Parallel Me proposes a connected journey from self-discovery to real-world experimentation.
+1. **Choose a direction.** Try photography, coffee making or content creation. Set a goal, a weekly time allowance and a budget. Review the draft before adding tasks to the calendar.
+2. **Rehearse a day.** Step through the morning, work and reflection scenes. In the demo photography task, choose the rainy-day option. The calendar now asks you to spend 15 minutes observing reflections through a window.
+3. **Try something small.** Complete a task, earn gems and change your character's outfit. Explore a host profile or rehearse an observation visit before planning a practice session.
+4. **Look back.** Record what you enjoyed, what felt difficult and what you would try next. Keep the reflection private or write a separate entry for the on-device community demo.
 
-## 3. Proposed Solution
+The original audience hypothesis focused on adults aged 40 to 55 revisiting ambitions alongside work and family commitments. Whether this approach helps them make better decisions remains a question for user research.
 
-Parallel Me combines guided self-reflection, AI-assisted future scenarios, real-world observation, and short life experiments.
+## From concept to Android
 
-Its goal is to help users discover what matters to them and identify realistic next steps, including small changes to their current lives.
+| Phase | What changed | Project materials |
+| --- | --- | --- |
+| 1 · Concept | We started with a question about postponed ambitions and proposed a journey from reflection to a small experiment. | [Business plan](Parallel_Me_Business_Plan.pdf) · [Presentation](Parallel_Me_Presentation.pptx) |
+| 2 · Interaction design | A browser prototype let us walk through the proposed experience and discuss how the screens fit together. | [HTML prototype](Parallel_Me_Phase2_Demo.html) · [Presentation](Parallel_Me_Phase2_Presentation.pptx) |
+| 3 · Working preview | We built a native Kotlin and Jetpack Compose app. Decisions update saved tasks, outfits persist between sessions and the guide can run offline. | [Android project](ParallelMe/) · [Test coverage](ParallelMe/Verification.md) |
 
-## 4. Core Product System
+To revisit Phase 2, download the HTML file and open it in a browser.
 
-### 4.1 The Unfinished Self
+### Designing a character and a place
 
-Guided reflection helps users identify ambitions, interests, and possible identities they have not had the opportunity to explore. The proposed output is an editable Unfinished Self Map.
+The avatar editor pairs **14 hairstyles** with **six face shapes**. Small choices such as a hair clip, glasses or a different expression help distinguish characters at phone size. The rehearsal uses **16 pixel-art settings** with changing light, weather and workspaces.
 
-### 4.2 Life Rehearsal
+![Pixel-art settings including a studio, coffee counter, a rainy street and a bedroom at night](docs/images/scenes.png)
 
-Users explore alternative future scenarios and compare their assumptions, trade-offs, and possible consequences. AI-generated scenarios are exploratory possibilities, not predictions.
+[View 15 character combinations](docs/images/characters.png)
 
-### 4.3 Borrow My Life
+## What the preview can do
 
-Users may observe aspects of another person's real working or everyday life through carefully managed experiences. This feature requires appropriate consent, screening, and safety procedures before launch.
+- **On the device.** A rule-based guide works without a service. Room stores local accounts and progress. DataStore keeps device preferences. The demo account shares progress on the same installation.
+- **With a model.** An optional computer-hosted Qwen model selects a practice exercise and a reflection prompt. The app checks time and budget constraints. The source also includes an optional remote model adapter. No model weights or API keys are required for the basic walkthrough.
+- **Simulated services.** Community posts, hosts, bookings, membership, payments and signing are local demonstrations. There are no live hosts, transactions, insurance policies or cross-device accounts. Use fictional details for testing.
 
-### 4.4 Parallel Life Mission
+The current build passed **19 Android-side automated tests** and **five guide tests**. The Android UI was exercised with Robolectric on API 35. Physical devices, compatibility testing and participant feedback are still pending. [Read the test conditions and open questions](ParallelMe/Verification.md).
 
-Users undertake short, structured experiments, such as a 24-hour, three-day, or seven-day activity, and reflect on what they learn.
+## Team
 
-Together, these stages form a continuous cycle:
+Mobile App Development Course · Aberdeen · Group 11
 
-**Remember → Imagine → Observe → Experience → Reflect → Redesign**
-
-## 5. Unique Selling Proposition
-
-Parallel Me aims to connect self-discovery, alternative-future scenarios, real-world observation, and practical experiments in one user-controlled journey.
-
-Unlike products focused primarily on productivity or content consumption, Parallel Me proposes to help users test a possible life before making a major commitment.
-
-## 6. Target Users
-
-The initial target-user hypothesis is adults aged approximately 40–55 who have stable responsibilities but want to revisit a deferred ambition or explore another possible identity.
-
-The initial research will particularly consider midlife women, while remaining open to other adults navigating career, lifestyle, or personal transitions.
-
-This target segment is a hypothesis to validate through user research.
-
-## 7. Proposed Minimum Viable Product (MVP)
-
-The initial product validation scope may include:
-
-- Guided self-discovery
-- An editable Unfinished Self Map
-- A limited set of alternative-future scenarios
-- A structured reflection log
-- A small life-mission planner
-
-A broad real-world experience marketplace is not part of the initial MVP until its operational and safety requirements are addressed.
-
-## 8. Project Status
-
-**Current phase:** Phase 1 — Product Concept and Business Planning
-
-This repository currently documents the product concept and business plan. Proposed features should not be interpreted as already implemented or tested.
-
-## 9. Business Plan
-
-- [Business Plan — PDF](Parallel_Me_App_Business_Plan.pdf)
-- [Business Plan — Editable Word Version](Parallel_Me_App_Business_Plan.docx)
-
-## 10. Team Members
-
-Add the actual names and GitHub usernames of the project team members here.
-
-- Team Leader: [JINPENG HE] — [r00cKet-05]
-- Team Member 2: [PEIXI WU] — [ixiep0310]
-- Team Member 3: [JUN LI] — [LEZHUN01]
-
-Remove any unused placeholders before submission.
-
-## 11. Course Information
-
-Mobile App Development Course  
-Project: Parallel Me | Life Exploration Lab  
-Phase: First Phase — Business Plan and Project Setup
+- **Jinpeng He** · Team lead · [r00cKet-05](https://github.com/r00cKet-05)
+- **Peixi Wu** · [ixiep0310](https://github.com/ixiep0310)
+- **Jun Li** · [LEZHUN01](https://github.com/LEZHUN01)
