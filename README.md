@@ -6,9 +6,9 @@ What could you learn about photography with four hours a week and ¥300? In **Pa
 
 **Android 2.0.1** · Android 8.0 or later · Simplified Chinese · Offline demo available
 
-[Download 2.0.1 for a fresh install](downloads/ParallelMe-2.0.1-debug.apk?raw=true) · [Upgrade from our 1.0.1 APK](downloads/ParallelMe-2.0.1-upgrade.apk?raw=true) · [Installation and source](ParallelMe/README.md)
+[Download the cloud-tested 2.0.1 APK](downloads/ParallelMe-2.0.1-release.apk?raw=true) · [Choose an upgrade](ParallelMe/README.md#install-on-a-computer) · [Installation and source](ParallelMe/README.md)
 
-[1.0.1 version page](docs/releases/1.0.1.md) · [Classmate feedback and design decisions (PDF)](docs/ParallelMe-Feedback-2.0.1.pdf) · [Test results](ParallelMe/Verification.md)
+[1.0.1 version page](docs/releases/1.0.1.md) · [Classmate feedback and design decisions (PDF)](docs/ParallelMe-Feedback-2.0.1.pdf) · [Cloud compatibility (PDF)](docs/ParallelMe-Cloud-Compatibility-2.0.1.pdf) · [Test details](ParallelMe/Verification.md)
 
 <p align="center">
   <img src="docs/images/candidate-upgrade.png" width="28%" alt="Lin Yue's home page after an upgrade, with today's observation task">
@@ -29,7 +29,7 @@ What could you learn about photography with four hours a week and ¥300? In **Pa
 
 The photography exercise uses three pre-rendered images. It requires neither a camera nor a model service. You can also explore coffee making and content creation, keep separate drafts and spend earned gems on clothes for your character.
 
-> **Keep your progress.** The two 2.0.1 downloads use different debug certificates. Choose the upgrade APK if you installed 1.0.0 or 1.0.1 from this repository. For a build from another computer, use a separate emulator if the signature differs. Uninstalling erases local profiles.
+> **Keep your progress.** The cloud-tested build matches our archived 1.0.x signing certificate. A separate team build uses a different key. For a build from another computer, use a separate emulator if the signature differs. Uninstalling erases local profiles.
 
 ## How the app changed
 
@@ -59,6 +59,10 @@ The team collected feedback from **15 classmates** and grouped it into **28 sugg
 ### 2.0.1 · Keeping context when switching screens
 
 Changing careers now restores each draft, including a zero budget, earlier messages and unsaved goals. From a completed observation, the next practice uses its own task duration. Going back returns to the observation and its notes. [See the checks and remaining device coverage](ParallelMe/Verification.md).
+
+## Cloud compatibility
+
+On 18 December 2026, **all eight devices passed** Huawei Cloud Testing with the signed 2.0.1 Release. The run took 14 minutes and 9 seconds. The console flagged three possible blank screens on two devices. One black frame came between two launcher images on Honor Play4T. The two white frames on Honor 30 Pro+ showed the image picker’s search field and Back button. We kept 2.0.1 because the captures did not establish a persistent failure inside the app. [Read the device results (PDF)](docs/ParallelMe-Cloud-Compatibility-2.0.1.pdf).
 
 ## Project archive
 

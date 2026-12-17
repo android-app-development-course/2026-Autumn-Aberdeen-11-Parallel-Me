@@ -13,11 +13,12 @@ The Android interface is in Simplified Chinese. The demo account and the rule-ba
 
 | Your installation | File to use |
 | --- | --- |
-| New emulator, new phone or the team's 2.0.0 test build | [2.0.1 test candidate](../downloads/ParallelMe-2.0.1-debug.apk?raw=true) |
+| New emulator or phone | [2.0.1 Release used in Huawei Cloud Testing](../downloads/ParallelMe-2.0.1-release.apk?raw=true) |
+| The team’s original 2.0.0 or 2.0.1 debug track | [2.0.1 team build](../downloads/ParallelMe-2.0.1-debug.apk?raw=true) |
 | The 1.0.0 or 1.0.1 APK from this repository | [2.0.1 upgrade with the original preview certificate](../downloads/ParallelMe-2.0.1-upgrade.apk?raw=true) |
 | A locally compiled build with another key | Keep it installed. Use a fresh emulator or build the review variant below. |
 
-Both APKs use the application ID `life.parallel` and version code 4. The certificates differ. If Android reports an incompatible update, keep the existing installation and check the [certificate table](Verification.md). Uninstalling removes local data. The 2.x database uses schema 2. Do not install schema 1 over it.
+All three 2.0.1 APKs use the application ID `life.parallel` and version code 4. The Release and the 1.0.x upgrade build share the original preview certificate. The original team debug APK has a different certificate. If Android reports an incompatible update, keep the existing installation and check the [certificate table](Verification.md). Uninstalling removes local data. The 2.x database uses schema 2. Do not install schema 1 over it.
 
 ## Build from source
 
@@ -36,7 +37,9 @@ On macOS and Linux use `./gradlew` and `python3`. The debug APK is in `app/build
 .\gradlew.bat -PpmReviewBuild=true :app:assembleDebug
 ```
 
-That build uses `life.parallel.review` and has its own data. Use the unmodified test candidate for device reports. To reproduce the full integration suite, run the local guide service on the host and set `PM_LIVE_TESTS=1` before testing. The default suite skips the optional service checks.
+That build uses `life.parallel.review` and has its own data. For comparable cloud results, download the exact signed Release from this repository. A local build with another key produces a different digest. To reproduce the full integration suite, run the local guide service on the host and set `PM_LIVE_TESTS=1` before testing. The default suite skips the optional service checks.
+
+The cloud package was built with `assembleRelease` and checked with `lintRelease`. The Release variant disables the two local HTTP shortcuts, so use the offline guide or an HTTPS service. This is a classroom build with a preview certificate. Keep signing keys outside the repository.
 
 ## Try the fixes
 
