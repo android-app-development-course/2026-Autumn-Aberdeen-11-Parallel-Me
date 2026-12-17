@@ -44,11 +44,11 @@ fun Journey() {
             val steps = listOf("聊出一份计划", "在城市里预演", "真人观察", "亲身体验", "记录与复盘")
             val status =
                 listOf(
-                    d.jobs.isNotEmpty(),
+                    d.careerJobs.isNotEmpty(),
                     c in d.rehearsed,
                     d.observed(c),
                     d.visits.any { it.practice && it.status == 1 && hosts[it.host].career == c },
-                    d.reviews.isNotEmpty(),
+                    d.careerReviews.isNotEmpty(),
                 )
             steps.forEachIndexed { i, label ->
                 Row(
@@ -58,7 +58,7 @@ fun Journey() {
                             when (i) {
                                 0 -> v.go("chat")
                                 1 -> {
-                                    if (d.jobs.isEmpty()) v.go("draft")
+                                    if (d.careerJobs.isEmpty()) v.go("draft")
                                     else {
                                         v.day = today()
                                         v.go("story")
@@ -103,8 +103,9 @@ fun Journey() {
             v.go("hosts")
         }
         Section("我的约定", "查看订单") { v.go("orders") }
-        if (d.visits.isEmpty()) Hint("还没有约定。可以先逛逛，再决定要不要尝试。")
-        d.visits.forEach { b -> VisitCard(b) }
+        val here = d.visits.filter { hosts[it.host].career == c }
+        if (here.isEmpty()) Hint("这个职业还没有约定。其他职业的预约可在订单中查看。")
+        here.forEach { b -> VisitCard(b) }
         Panel {
             T("需要暂停吗？", 16, true)
             Hint("可以随时取消或改期。跟进、联系与保障均为演示，本应用不提供真实线下服务。")
@@ -118,16 +119,22 @@ fun VisitCard(b: Visit) {
     val h = hosts[b.host]
     Panel(
         click = {
-            v.booking = b
+            v.visitKey = b.key
             v.go("visit")
         }
     ) {
-        Label(listOf("已预约", "已完成", "已取消")[b.status] + if (b.practice) "  /  亲身体验" else "  /  真人观察")
+        val status = if (b.status == 0 && b.receipt == null) "待重新核对"
+            else listOf("已预约", "已完成", "已取消")[b.status]
+        Label(status + if (b.practice) "  /  亲身体验" else "  /  真人观察")
         T(h.studio + " · " + h.name, 17, true)
         Hint("${b.day}   ${times[b.time]}    ¥${b.cost+b.fee}")
+        val receipt = b.receipt
+        if (receipt != null)
+            Hint("协议 v${receipt.terms.version} · 现场专员 ${receipt.terms.specialistName}")
+        else if (b.status == 0) Label("旧版预约 · 待核对并签署")
         if (b.note != "") T(b.note, 14)
         Link(if (b.status == 0) "查看与管理  →" else "查看详情  →") {
-            v.booking = b
+            v.visitKey = b.key
             v.go("visit")
         }
     }
@@ -137,15 +144,33 @@ fun VisitCard(b: Visit) {
 fun Hosts() {
     val v = vm
     val d = data
-    var filter by remember { mutableIntStateOf(if (v.practice) d.wish.career + 1 else 0) }
+    var filter by remember { mutableIntStateOf(d.wish.career + 1) }
+    val districts = listOf("全广州") + hosts.map { it.district }.distinct()
+    var district by remember { mutableIntStateOf(0) }
     var only by remember { mutableStateOf(false) }
+    val calendar = bookingCalendar()
+    val available = remember(calendar, v.practice, d.visits) {
+        hosts.indices.map { i ->
+            val ref = Visit(i, today(), 0, v.practice, "", 0, 0, "")
+            if (calendar == null || i == 3 || (v.practice && !d.observed(hosts[i].career))) null
+            else d.alternative(ref, calendar)
+        }
+    }
+    val shown = hosts.indices.filter { i ->
+        (filter == 0 || hosts[i].career == filter - 1) &&
+            (district == 0 || hosts[i].district == districts[district]) &&
+            (!only || available[i] != null)
+    }
     Page {
         Head("GUANGZHOU", if (v.practice) "预约亲身体验" else "认识接待人", "广州试点 · 以下人物与场次均为示例。")
         Choices(listOf("全部") + careers, filter) { filter = it }
+        Choices(districts, district) { district = it }
         CheckLine("只看可预约场次", only) { only = it }
+        if (calendar != null && shown.isEmpty())
+            Hint("没有匹配的接待人，请尝试其他地区或职业。")
         hosts.forEachIndexed { i, h ->
-            val ok = i != 3 && (!v.practice || d.observed(h.career))
-            if ((filter == 0 || h.career == filter - 1) && (ok || !only)) {
+            val earliest = available[i]
+            if (i in shown) {
                 Panel(
                     click = {
                         v.host = i
@@ -164,10 +189,14 @@ fun Hosts() {
                         }
                     }
                     T(h.line)
-                    Label(
-                        if (ok) "¥${if(v.practice)h.cost*3/2 else h.cost} / 场  ·  查看详情  →"
-                        else if (i == 3) "暂时约满" else "请先完成观察"
-                    )
+                    if (earliest != null) {
+                        Hint("最近可约 · ${earliest.day}  ${times[earliest.time]}")
+                        Label("¥${if(v.practice)h.cost*3/2 else h.cost} / 场  ·  查看详情  →")
+                    } else Label(when {
+                        v.practice && !d.observed(h.career) -> "请先完成观察"
+                        calendar == null -> "核对排班中"
+                        else -> "暂时约满"
+                    })
                 }
             }
         }
@@ -196,6 +225,7 @@ fun Person() {
                 light = i == 1,
                 enabled = allowed,
             ) {
+                v.visitKey = ""
                 v.practice = i == 1
                 v.booking = null
                 v.resume = false
@@ -252,85 +282,139 @@ fun Talk() {
 fun Book() {
     val d = data
     val v = vm
-    val b = v.booking
+    val draft = v.booking
+    // A stale detail screen must not undo a withdrawal when rescheduling.
+    val prior = d.visits.find { it.key == draft?.key }
+    val b = prior ?: draft
     val h = hosts[v.host]
-    val prior = b?.takeIf { x -> d.visits.any { it.key == x.key } }
-    var day by remember { mutableStateOf(b?.day ?: today().plusDays(1)) }
-    var slot by remember { mutableIntStateOf(b?.time ?: 0) }
-    val note =
-        d.visits
-            .firstOrNull { it.status == 1 && !it.practice && hosts[it.host].career == h.career }
-            ?.note
-    var what by remember {
-        mutableStateOf(b?.goal ?: if (v.practice) note.orEmpty() else d.wish.goal)
+    val key = remember(b?.key) { b?.key ?: id() }
+    val observations = d.visits.filter {
+        it.status == 1 && !it.practice && hosts[it.host].career == h.career
     }
-    var sign by remember { mutableStateOf(b?.signed ?: "") }
-    var consent by remember { mutableStateOf(b != null && prior == null && b.ready) }
-    var insure by remember { mutableStateOf(consent) }
-    var filming by remember { mutableStateOf(b?.filming ?: false) }
-    var more by remember { mutableStateOf(false) }
-    val price = if (v.practice) h.cost * 3 / 2 else h.cost
+    val observation = observations.find { it.key == v.visitKey }
+        ?: observations.maxWithOrNull(compareBy({ it.day }, { it.time }))
+    val follow = observation?.takeIf { v.practice && it.day > today() }
+    val firstDate = follow?.let { if (it.time == 0) it.day else it.day.plusDays(1) }
+        ?.coerceAtMost(today().plusDays(30)) ?: today().plusDays(1)
+    var day by remember { mutableStateOf(b?.day ?: firstDate) }
+    var slot by remember { mutableIntStateOf(b?.time ?: if (follow?.time == 0) 1 else 0) }
+    var what by remember {
+        mutableStateOf(b?.goal ?: when {
+            v.practice -> observation?.note.orEmpty()
+            d.wish.career == h.career -> d.wish.goal
+            else -> ""
+        })
+    }
+    var filming by remember { mutableStateOf(b?.filming == true) }
+    val price = prior?.cost ?: if (v.practice) h.cost * 3 / 2 else h.cost
     val fee = prior?.fee ?: service(price, d.member)
-    val record =
-        Visit(v.host, day, slot, v.practice, what, price, fee, sign, filming, key = b?.key ?: id())
-    val allowed = d.feasible(record, prior?.key ?: "")
+    val record = Visit(v.host, day, slot, v.practice, what, price, fee, "", filming, key = key)
     val cross = d.wish.city != "广州"
     val eligible = d.member == 2 || (!cross && d.member == 1) || prior != null
     val over = price + fee > d.wish.money
+    val calendar = bookingCalendar()
+    val matches = remember(calendar, d.visits, day, record.host, record.practice) {
+        times.indices.map { time ->
+            if (calendar == null) SlotMatch("正在核对排班")
+            else d.matchSlot(record.copy(time = time), calendar, prior?.key.orEmpty())
+        }
+    }
+    val selected = matches[slot]
+    val terms = selected.officer?.let {
+        record.termsFor(it, d.member == 2, prior?.receipts.orEmpty().size + 1)
+    }
+    // Any change to a term, including reassignment by the shared calendar, requires fresh consent.
+    var consent by remember(terms) { mutableStateOf(false) }
+    var insure by remember(terms) { mutableStateOf(false) }
+    var sign by remember(terms) { mutableStateOf("") }
+    var more by remember(price, fee, d.wish.money) { mutableStateOf(false) }
+    val planKind = if (v.practice) 2 else 1
+    val plan = d.jobs.firstOrNull { it.career == h.career && it.kind == planKind && it.state == 0 }
     Page {
         Head(
-            "演示预约   /   " + h.studio,
-            if (prior != null) "调整场次" else if (v.practice) "亲身体验" else "真人观察",
-            "仅限广州示例场次，单次 2 小时。",
+            "课程模拟   /   " + h.studio,
+            if (prior != null) "调整场次与协议" else if (v.practice) "亲身体验" else "真人观察",
+            "广州 · ${h.district}   /   接待人 ${h.name}   /   ${careers[h.career]}",
         )
-        if (v.practice && note != null)
+        if (prior != null)
+            Hint("原约 ${prior.day}  ${times[prior.time]}。新协议确认成功后才会替换原约。")
+        if (v.practice && observation != null) {
             Panel {
-                Label("上次观察")
-                T(note)
+                Label("参考观察 · ${observation.day}  ${times[observation.time]}")
+                T(observation.note)
+                Hint("请选择观察结束之后的场次。")
             }
+        }
+        Section("选择两小时场次")
         PickDay(day) { day = it }
-        Choices(times.mapIndexed { i, t -> if (i == 2) "$t 已满" else t }, slot) { slot = it }
-        if (!allowed) Label("请选择未来 30 天内的可用时段，同一时段不能重复预约。")
-        Field(what, "最想${if(v.practice)"尝试" else "观察"}的事", multi = true) { what = it }
-        Panel {
-            Section("费用明细")
-            T("接待方体验费   ¥$price\n平台服务费       ¥$fee\n演示合计           ¥${price+fee}", 16, true)
-            Hint("标准会员 10%，Plus 5%。会员、交通、住宿另计。学生折扣只用于会员费。改期保留原报价。")
-            if (over) CheckLine("费用超过预算，同意将预算上限改为 ¥${price+fee}", more) { more = it }
+        BookingTimes(matches, slot) { slot = it }
+        if (calendar != null && !selected.available) {
+            val suggestion = remember(calendar, d.visits, day, slot) {
+                d.alternative(record, calendar, prior?.key.orEmpty())
+            }
+            if (suggestion == null) Hint("未来 30 天没有匹配的场次，请返回选择其他接待人。")
+            else Act("改选 ${suggestion.day}   ${times[suggestion.time]}", light = true) {
+                day = suggestion.day
+                slot = suggestion.time
+            }
         }
+        selected.officer?.let { officer ->
+            Panel(bg = palette.surfaceVariant) {
+                Label("三方均有空 · 同一设备共享排班")
+                T("现场专员  ${officer.name}", 17, true)
+                Hint(if (d.member == 2) "现场核对与 Plus 专属跟进" else "负责到场核对、范围确认与现场求助。")
+                Hint("提交前不会占位。若匹配变化，请重新核对协议。")
+            }
+        }
+        Field(what, "最想${if (v.practice) "尝试" else "观察"}的事", multi = true) { what = it.take(300) }
         Panel {
-            T("知情同意 · 课程演示", 16, true)
-            Hint("仅在允许的范围内观察或练习，可以随时停止。不同意拍摄不会影响预约。无真实付款、签约、用工或保险效力。")
-            CheckLine("我了解体验范围、随时停止与取消规则", consent) { consent = it }
-            CheckLine("我了解保险确认仅供演示，没有签发保单", insure) { insure = it }
+            T("时间与预算", 18, true)
+            if (plan != null) Hint("计划练习 · ${plan.minutes} 分钟，日历任务保持不变。")
+            T("模拟预约 · 120 分钟    ¥${price + fee}", 16, true)
+            Hint("每周可用 ${d.wish.hours} 小时 · 预算 ¥${d.wish.money}")
+            if (d.wish.hours < 2) Label("本场时长超过每周可用时间，请核对安排。")
+            if (d.wish.online) Label("你的计划仅限线上，本次为独立的线下模拟。")
+            Hint("体验费 ¥$price + 服务费 ¥$fee。标准会员 10%，Plus 5%。会籍和交通另计。改期保留原报价。")
+            if (over) CheckLine("费用超过预算，同意将预算上限改为 ¥${price + fee}", more) { more = it }
+        }
+        if (!eligible) {
+            Hint(if (cross) "跨城预约需要 Plus 会员。" else "同城预约需要标准或 Plus 会员。")
+            Act("选择演示会员", enabled = selected.available) {
+                v.booking = record
+                v.resume = true
+                v.go("member")
+            }
+        } else if (terms != null) {
             CheckLine("允许模拟拍摄（可选）", filming) { filming = it }
-            Field(sign, "输入昵称作为演示签名") { sign = it.take(24) }
-        }
-        if (!eligible) Hint(if (cross) "跨城预约需要 Plus 会员。" else "同城预约需要标准或 Plus 会员。")
-        Act(
-            if (!eligible) "选择演示会员" else if (prior != null) "确认改期" else "提交演示预约",
-            enabled = allowed,
-        ) {
-            when {
-                !eligible -> {
-                    v.booking = record.copy(ready = consent && insure)
-                    v.resume = true
-                    v.go("member")
-                }
-                what.isBlank() || !consent || !insure || sign.isBlank() -> v.say("请填写内容、演示签名并阅读确认项")
-                over && !more -> v.say("请确认预算调整，或返回选择其他场次")
-                else -> {
-                    val visits = listOf(record) + d.visits.filterNot { it.key == record.key }
-                    v.save(
-                        d.copy(
-                            visits = visits,
-                            wish = if (over) d.wish.copy(money = price + fee) else d.wish,
-                        )
-                    )
+            Panel {
+                Label("课程模拟   /   协议 v${terms.version}")
+                T(terms.body)
+                Hint("请使用虚构昵称，不要填写真实签名或证件。修改条款后需重新确认。")
+                Field(sign, "输入昵称作为演示签名") { sign = it.take(24) }
+                CheckLine("我了解体验范围、随时停止与取消规则", consent) { consent = it }
+                CheckLine("我了解保险确认仅供演示，没有签发保单", insure) { insure = it }
+            }
+            Hint(when {
+                what.isBlank() -> "请先填写本次体验目标。"
+                over && !more -> "请确认预算调整，或选择其他场次。"
+                sign.isBlank() || !consent || !insure -> "请阅读协议，填写昵称并勾选两项确认。"
+                else -> "提交即签署本版模拟协议，不产生实际扣款。"
+            })
+            Act(
+                if (prior != null) "确认改期" else "提交演示预约",
+                enabled = !v.busy && what.isNotBlank() && sign.isNotBlank() && consent && insure &&
+                    (!over || more),
+            ) {
+                val signed = record.copy(signed = sign).signBooking(terms, prior)
+                val next = d.copy(
+                    visits = listOf(signed) + d.visits.filterNot { it.key == signed.key },
+                    wish = if (over) d.wish.copy(money = price + fee) else d.wish,
+                )
+                v.commitVisit(next) {
                     v.resume = false
                     v.booking = null
                     v.go("journey")
-                    v.say(if (prior != null) "已改期" else "预约已保存 · 未实际扣款")
+                    v.say(if (prior != null) "已更新预约与协议" else "已签署模拟协议 · 未实际扣款")
                 }
             }
         }
@@ -341,60 +425,96 @@ fun Book() {
 fun VisitDetails() {
     val d = data
     val v = vm
-    val b = d.visits.firstOrNull { it.key == v.booking?.key } ?: return
+    val b = d.visits.firstOrNull { it.key == v.visitKey }
+    if (b == null) {
+        Page {
+            Head("MY VISITS", "这条预约已不可用")
+            Act("返回我的约定") { v.go("journey") }
+        }
+        return
+    }
     val h = hosts[b.host]
+    val receipt = b.receipt
     var note by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf(false) }
+    var help by remember { mutableStateOf(false) }
+    fun update(changed: Visit, after: () -> Unit) {
+        if (v.busy) return
+        v.commitVisit(d.copy(visits = d.visits.map { if (it.key == b.key) changed else it })) {
+            after()
+        }
+    }
     Page {
-        Head(h.name + "    /    " + times[b.time], h.studio, b.day + "   ·   课程演示")
+        Head(h.name + "    /    " + times[b.time], h.studio, b.day + "   ·   课程模拟")
         Panel {
+            Label(if (b.practice) "亲身体验" else "真人观察")
             T(b.goal, 17, true)
-            Hint(
-                "体验费 ¥${b.cost}  +  服务费 ¥${b.fee}\n演示签名 · ${b.signed}    拍摄 · ${if(b.filming)"已同意" else "未授权"}"
-            )
+            Hint("体验费 ¥${b.cost}  +  服务费 ¥${b.fee}    /    120 分钟")
+            T(if (b.filming) "允许模拟拍摄" else "当前未授权拍摄", 15, true)
             if (b.filming)
                 Link("撤回拍摄授权") {
-                    v.save(
-                        d.copy(
-                            visits =
-                                d.visits.map {
-                                    if (it.key == b.key) it.copy(filming = false) else it
-                                }
-                        )
-                    )
+                    update(b.revokeFilming()) { v.say("已撤回拍摄授权") }
                 }
         }
+        if (receipt != null) BookingReceipts(b)
+        else Hint("旧版预约 · 未生成新版协议。原记录保留，体验前请重新核对排班并签署。")
         if (b.status == 0) {
             Row(fill, space) {
-                Link("改期") {
-                    v.host = b.host
-                    v.practice = b.practice
-                    v.go("book")
+                Link(if (receipt == null) "核对并签署" else "改期") {
+                    if (!v.busy) {
+                        v.booking = b
+                        v.host = b.host
+                        v.practice = b.practice
+                        v.go("book")
+                    }
                 }
-                Link("取消预约") { confirm = true }
+                Link("取消预约") { if (!v.busy) confirm = true }
             }
-            CheckLine("已核对场地、跟进人员和体验范围（演示）", b.ready) { on ->
-                v.save(
-                    d.copy(
-                        visits = d.visits.map { if (it.key == b.key) it.copy(ready = on) else it }
-                    )
-                )
-            }
-            Field(note, "记录本次模拟体验的发现", multi = true) { note = it }
-            Hint("为方便课堂试用，可提前模拟完成。此记录不代表已真实到场。")
-            Act("模拟完成并保存心得", enabled = note.isNotBlank() && b.ready) {
-                v.save(
-                    d.copy(
-                        visits =
-                            d.visits.map {
-                                if (it.key == b.key) it.copy(status = 1, note = note) else it
-                            }
-                    )
-                )
-                v.say("心得已保存")
+            if (receipt != null) {
+                Panel(bg = palette.surfaceVariant) {
+                    Label("到场核验 · 课程模拟")
+                    T("现场专员  ${receipt.terms.specialistName}", 17, true)
+                    Hint(if (receipt.terms.plus) "含基础现场核对及 Plus 专属跟进。" else "本次包含基础现场核对。")
+                    Link("暂停与求助指引") { help = true }
+                    if (b.ready && receipt.verifiedAt > 0) {
+                        T("已核对场地与体验范围", 15, true)
+                        Hint(receiptTime(receipt.verifiedAt))
+                    } else {
+                        Hint("确认后生成专员模拟核验回执，未核验不能完成体验。")
+                        CheckLine("已核对场地、跟进人员和体验范围（演示）", false) {
+                            if (it) update(b.verifyArrival()) { v.say("专员已模拟核验") }
+                        }
+                    }
+                }
+                if (b.ready && receipt.verifiedAt > 0) {
+                    Field(note, "记录本次模拟体验的发现", multi = true) { note = it }
+                    Hint("可提前模拟完成，原时段仍保留。实践须安排在同职业观察结束之后。")
+                    Act("模拟完成并保存心得", enabled = note.isNotBlank() && !v.busy) {
+                        update(b.finishBooking(note)) { v.say("心得已保存") }
+                    }
+                }
             }
         } else if (b.status == 1) {
             T(b.note, 16)
+            if (receipt != null && receipt.terms.plus) {
+                Panel(bg = palette.surfaceVariant) {
+                    Label("Plus 专属跟进 · 课程模拟")
+                    T("现场专员  ${receipt.terms.specialistName}", 17, true)
+                    if (receipt.followUpAt > 0) {
+                        Hint(receiptTime(receipt.followUpAt))
+                        T(listOf(
+                            "回到同一个取景点，分别拍下早晨和下午的光。你更想继续哪一种拍摄节奏？",
+                            "回想店员最忙的十分钟。你喜欢准备饮品、与人交流，还是安排工作顺序？",
+                            "把这次观察写成三个开头，各读一遍。哪一句让你想继续写下去？",
+                        )[h.career])
+                    } else {
+                        Hint("从本次职业体验中选择一个复盘问题。由本机提供，不联系真人。")
+                        Act("查看模拟跟进", enabled = !v.busy) {
+                            update(b.requestFollowUp()) { v.say("已生成模拟跟进") }
+                        }
+                    }
+                }
+            }
             if (!b.practice)
                 Act("根据观察安排实践") {
                     v.host = b.host
@@ -403,20 +523,23 @@ fun VisitDetails() {
                     v.go("book")
                 }
             Act("写一篇复盘", light = true) {
-                v.selected = ""
-                v.go("journal")
+                v.startReview(h.career, b.day, origin = b.key)
             }
         } else Hint("此预约已取消，原时段已释放。")
     }
+    if (help) Pop("暂停与求助 · 课程模拟", { help = false }) {
+        T("随时停止练习，向现场专员 ${receipt?.terms?.specialistName.orEmpty()} 说明情况。")
+        Hint("此演示不会发消息或联系真人。未开始时，可在详情中取消本次预约。")
+        Act("返回详情") { help = false }
+    }
     if (confirm)
         Pop("取消这次约定？", { confirm = false }) {
-            Act("确认取消") {
-                v.save(
-                    d.copy(
-                        visits = d.visits.map { if (it.key == b.key) it.copy(status = 2) else it }
-                    )
-                )
-                v.go("journey")
+            Hint("将释放你、接待人和现场专员的时段。已签署的模拟协议仍可查看。")
+            Act("确认取消", enabled = !v.busy) {
+                update(b.cancelBooking()) {
+                    confirm = false
+                    v.go("journey")
+                }
             }
         }
 }

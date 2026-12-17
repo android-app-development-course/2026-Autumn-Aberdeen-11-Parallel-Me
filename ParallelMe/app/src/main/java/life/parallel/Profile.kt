@@ -81,6 +81,9 @@ fun SettingsPage() {
     val d = data
     var endpoint by remember { mutableStateOf(v.endpoint) }
     var confirm by remember { mutableStateOf("") }
+    var exportPlan by remember { mutableStateOf(true) }
+    var exportBadges by remember { mutableStateOf(false) }
+    var exportData by remember { mutableStateOf("") }
     val ctx = LocalContext.current
     val ask =
         rememberLauncherForActivityResult(RequestPermission()) { ok ->
@@ -94,7 +97,7 @@ fun SettingsPage() {
                 runCatching {
                         checkNotNull(ctx.contentResolver.openOutputStream(uri))
                             .bufferedWriter()
-                            .use { it.write(json.toJson(d)) }
+                            .use { it.write(exportData) }
                     }
                     .onSuccess { v.say("本机数据已导出") }
                     .onFailure { v.say("导出失败，请检查可用空间") }
@@ -132,43 +135,72 @@ fun SettingsPage() {
         Panel {
             Section("AI 向导")
             Label(if (v.endpoint == "") "当前使用本地规则" else "已配置在线服务 · 失败自动回退")
-            Hint("连接你自己控制的模型代理后，会向该服务发送最近 10 条对话与探索条件。服务地址为本机各账号共用，请勿填写 API 密钥。留空仅使用本地规则。")
+            Hint("连接你自己控制的模型代理后，会向该服务发送最近 10 条对话与探索条件。仅为此账号启用。请勿填写密钥、证件或私人信息。留空仅使用本地规则。")
             Field(endpoint, "HTTPS 代理完整地址") { endpoint = it }
-            Link("填入 Android 模拟器地址") { endpoint = "http://10.0.2.2:8787/guide" }
-            Link("填入 USB 调试转发地址") { endpoint = "http://127.0.0.1:8787/guide" }
+            if (BuildConfig.DEBUG) Link("填入 Android 模拟器地址") { endpoint = "http://10.0.2.2:8787/guide" }
+            if (BuildConfig.DEBUG) Link("填入 USB 调试转发地址") { endpoint = "http://127.0.0.1:8787/guide" }
             Act("保存服务设置") {
                 val url = endpoint.trim()
                 if (url.isEmpty() || Network.allowed(url)) {
-                    v.endpoint = url
-                    v.prefs()
-                    v.say("服务设置已保存")
+                    if (url.isNotEmpty()) confirm = "连接"
+                    else {
+                        v.configureGuide("")
+                        v.say("已关闭在线服务")
+                    }
                 } else v.say("请使用 HTTPS 或本机调试地址")
             }
             Link("关闭在线服务") {
                 endpoint = ""
-                v.endpoint = ""
-                v.prefs()
+                v.configureGuide("")
                 v.say("已切换到本地向导")
             }
         }
         Panel {
             Section("本机数据")
-            Hint("导出包含聊天、复盘、手记和预约，图片仅保留本地文件名。请妥善保存。")
-            Link("导出我的探索记录") { output.launch("Parallel-Me-" + today() + ".json") }
+            Hint("进度、协议和消息在本机加密保存。仅导出统计摘要，不含姓名、私信、签名、复盘原文和照片。")
+            Link("预览并导出统计") { confirm = "导出" }
             if (v.user == DEMO) Link("重置演示进度") { confirm = "重置" }
             Link("删除本地账号与记录") { confirm = "删除" }
         }
-        Hint("Parallel Me   /   v1.0.0\n移动智能应用开发 · 第十一组")
+        Hint("Parallel Me   /   v" + BuildConfig.VERSION_NAME + "（" + BuildConfig.VERSION_CODE + "）\n移动智能应用开发 · 第十一组")
     }
-    if (confirm != "")
+    if (confirm == "连接") {
+        Pop("仅为此账号开启在线向导？", { confirm = "" }) {
+            Label("接收服务")
+            T(endpoint.trim(), 15, true)
+            Hint("为生成建议，下次发送消息时将传送最近至多 10 条向导对话、职业、目标、时间、预算、城市、通勤和限制。不会发送协议、图片或广场私信。")
+            Hint("关闭服务可停止后续发送。已传送的数据由对方管理。")
+            Act("同意并开启") {
+                v.configureGuide(endpoint.trim())
+                confirm = ""
+                v.say("已为当前账号开启")
+            }
+            Act("保持原设置", light = true) { confirm = "" }
+        }
+    } else if (confirm == "导出") {
+        Pop("选择要导出的统计", { confirm = "" }) {
+            CheckLine("各职业的任务数、完成数与计划分钟", exportPlan) { exportPlan = it }
+            if (exportPlan) careers.forEachIndexed { idx, name ->
+                val jobs = d.jobs.filter { it.career == idx }
+                Hint("$name　完成 " + jobs.count { it.state == 1 } + " / " + jobs.size + "　共 " + jobs.sumOf { it.minutes } + " 分钟")
+            }
+            CheckLine("宝石余额和流水笔数", exportBadges) { exportBadges = it }
+            if (exportBadges) Hint("宝石 " + d.gems + " 颗，流水 " + d.trades.size + " 笔")
+            Hint("导出的 JSON 为明文文件，另含应用版本。请保存在可信位置。")
+            Act("选择保存位置", enabled = exportPlan || exportBadges) {
+                exportData = d.exportSummary(exportPlan, exportBadges)
+                confirm = ""
+                output.launch("Parallel-Me-" + today() + ".json")
+            }
+        }
+    } else if (confirm != "")
         Pop("确认$confirm？", { confirm = "" }) {
             T("当前账号的进度会被清除，操作无法撤回。其他账号不受影响。")
             Act("确认$confirm") {
                 if (confirm == "删除") v.logout(true)
                 else {
-                    v.save(sample())
+                    v.resetDemo()
                     confirm = ""
-                    v.go("world")
                 }
             }
         }

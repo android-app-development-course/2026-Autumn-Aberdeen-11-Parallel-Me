@@ -56,6 +56,7 @@ class CompactTest {
         Assert.assertTrue(v.reduced)
         tap("填入 USB 调试转发地址")
         tap("保存服务设置")
+        tap("同意并开启")
         Assert.assertEquals("http://127.0.0.1:8787/guide", v.endpoint)
         tap("关闭在线服务")
         ui.runOnIdle { v.go("face") }

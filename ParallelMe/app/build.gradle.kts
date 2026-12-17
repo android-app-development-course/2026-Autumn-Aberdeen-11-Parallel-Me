@@ -8,14 +8,19 @@ android {
     namespace = "life.parallel"
     compileSdk { version = release(37) }
     defaultConfig {
-        applicationId = "life.parallel"
+        // Isolate scripted walkthroughs from the normal installation and its local profiles.
+        applicationId = if (providers.gradleProperty("pmReviewBuild").orNull == "true")
+            "life.parallel.review" else "life.parallel"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 4
+        versionName = "2.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

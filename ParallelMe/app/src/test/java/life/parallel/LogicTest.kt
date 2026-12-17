@@ -99,7 +99,8 @@ class LogicTest {
         assertTrue(Life(visits = listOf(b)).feasible(b.copy(time = 1), b.key))
         assertTrue(Life(visits = listOf(b.copy(status = 2))).feasible(b.copy(key = id())))
         val observed = Life(visits = listOf(b.copy(status = 1)))
-        assertTrue(observed.feasible(b.copy(key = id(), practice = true)))
+        assertFalse(observed.feasible(b.copy(key = id(), practice = true)))
+        assertTrue(observed.feasible(b.copy(key = id(), practice = true, time = 1)))
         assertFalse(observed.feasible(b.copy(key = id(), practice = true, host = 1)))
     }
 

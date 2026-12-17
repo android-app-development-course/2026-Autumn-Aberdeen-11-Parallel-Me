@@ -1,11 +1,7 @@
 package life.parallel
 
-import android.content.Intent
-import android.speech.RecognizerIntent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.*
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -46,15 +42,11 @@ fun Chat() {
     val d = data
     val w = d.draft ?: d.wish
     val name = guideNames[d.guide]
+    var adjust by rememberSaveable { mutableStateOf("") }
+    var minutes by rememberSaveable { mutableStateOf("") }
     val scroll = rememberLazyListState()
-    var s by remember { mutableStateOf("") }
+    var s by rememberSaveable(v.user) { mutableStateOf("") }
     val keyboard = LocalSoftwareKeyboardController.current
-    val voice =
-        rememberLauncherForActivityResult(StartActivityForResult()) { r ->
-            r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let {
-                s = it
-            }
-        }
     fun submit() {
         if (!v.thinking && s.isNotBlank()) {
             v.send(s)
@@ -67,7 +59,7 @@ fun Chat() {
             Portrait(
                 if (d.guide == 0) Look(hair = 1, extra = 2) else Look(hair = 3, tone = 6),
                 Modifier.size(49.dp).background(Peach, CircleShape),
-                true,
+                true, animated = true, speaking = v.narratorActive,
             )
             Column(Modifier.weight(1f)) {
                 T("$name · 探索向导", 18, true)
@@ -106,6 +98,16 @@ fun Chat() {
             if (w.known.isNotEmpty() && !v.thinking)
                 item {
                     Panel(bg = palette.surfaceVariant) {
+                        if (w.career == d.wish.career && d.careerJobs.isNotEmpty()) {
+                            val task = d.todayJob()
+                            Label("今天  /  " + careers[w.career])
+                            T(task?.let { it.title + " · " + it.minutes + " 分钟" }
+                                ?: if (d.careerJobs.any { it.day == today() && it.state == 1 })
+                                    "今天已完成，留下一条复盘吧" else "今天没有待办", 16, true)
+                            HorizontalDivider(color = palette.onSurface.copy(.15f))
+                        } else if (d.draft != null && w.career != d.wish.career) {
+                            Hint("正在调整" + careers[w.career] + "草案，原计划保留至确认。")
+                        }
                         Label("探索条件   ${w.known.size} / 6")
                         T(
                             if (w.next() == null) w.summary()
@@ -125,6 +127,16 @@ fun Chat() {
                             15,
                             true,
                         )
+                        Row(fill.horizontalScroll(rememberScrollState()), tinyGap) {
+                            if ("hours" in w.known) Tag("每周 " + w.hours.hourLabel() + " 小时  ✎") {
+                                minutes = kotlin.math.round(w.hours * 60).toInt().toString()
+                                adjust = "每周时间"
+                            }
+                            if (!w.online) Tag("单程 " + w.commute + " 分钟  ✎") {
+                                minutes = w.commute.toString()
+                                adjust = "单程通勤"
+                            }
+                        }
                         if (w.next() != null) Hint("也可以在草案里补齐剩余条件。")
                         Act(if (w.next() == null) "查看并编辑计划" else "手动补齐条件") { v.go("draft") }
                     }
@@ -137,20 +149,8 @@ fun Chat() {
         }
         Choices(replies(w), -1) { v.send(replies(w)[it]) }
         Row(fill, Arrangement.spacedBy(3.dp), mid) {
-            Glyph(Icons.Default.PlayArrow, "语音输入") {
-                runCatching {
-                        voice.launch(
-                            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
-                                .putExtra(
-                                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
-                                )
-                        )
-                    }
-                    .onFailure { v.say("设备未提供语音识别，请使用文字输入") }
-            }
-            Field(s, "说说你的想法…", Modifier.weight(1f), send = { submit() }) { s = it }
+            VoiceCapture("语音输入", "说出探索条件，确认文字后再发送") { s = it.take(600) }
+            Field(s, "说说你的想法…", Modifier.weight(1f), send = { submit() }) { s = it.take(600) }
             IconButton(
                 { submit() },
                 Modifier.background(palette.primary, CircleShape),
@@ -159,30 +159,62 @@ fun Chat() {
                 Icon(Icons.AutoMirrored.Filled.Send, "发送", tint = palette.onPrimary)
             }
         }
-        Hint("左侧按钮可语音输入 · 支持摄影、咖啡和内容创作")
+        if (v.narrationRequest.isNotBlank()) Link("停止朗读") { v.narrate("") }
+        else if (!compactHeight) Hint("可用语音输入，确认文字后再发送")
+    }
+    if (adjust.isNotEmpty()) Pop("修改" + adjust, { adjust = "" }) {
+        val weekly = adjust == "每周时间"
+        val amount = minutes.toIntOrNull()
+        val range = if (weekly) 30..3600 else 0..240
+        Field(minutes, adjust + " / 分钟", number = true) { minutes = it.filter(Char::isDigit).take(4) }
+        Hint(if (weekly) "每周 30–3600 分钟，单程通勤保持不变。" else "单程 0–240 分钟，每周时间保持不变。")
+        Hint("只修改草案，确认启用后再更新日历。")
+        Act("更新草案", enabled = amount != null && amount in range && !v.thinking) {
+            val n = requireNotNull(amount)
+            val updated = if (weekly) w.copy(hours = n / 60.0, known = w.known + "hours")
+                else w.copy(commute = n)
+            v.save(v.life.copy(draft = updated))
+            adjust = ""
+        }
+        Link("取消") { adjust = "" }
     }
 }
 
 @Composable
 fun Draft() {
+    val d = data
+    val active = d.conversation.wish
+    val initial = if (vm.editingActivePlan) d.wish.career else active.career
+    var c by rememberSaveable { mutableIntStateOf(initial) }
+    val fields = rememberSaveableStateHolder()
+    fields.SaveableStateProvider(c) {
+        val defaults = when (c) {
+            active.career -> active
+            else -> d.drafts[c]?.wish ?: if (c == d.wish.career) d.wish
+                else active.copy(career = c, goal = "", known = active.known - "goal")
+        }
+        DraftForm(defaults, c) { c = it }
+    }
+}
+
+@Composable
+private fun DraftForm(p: Wish, c: Int, onSelect: (Int) -> Unit) {
     val v = vm
     val d = data
-    val p = d.draft ?: d.wish
-    var c by remember { mutableIntStateOf(p.career) }
-    var goal by remember { mutableStateOf(p.goal) }
-    var hours by remember { mutableStateOf(p.hours.toString()) }
-    var money by remember { mutableStateOf(p.money.toString()) }
-    var city by remember { mutableStateOf(p.city) }
-    var distance by remember { mutableStateOf(p.commute.toString()) }
-    var online by remember { mutableStateOf(p.online) }
-    var depth by remember { mutableIntStateOf(p.depth) }
-    var limit by remember { mutableStateOf(p.limits) }
+    var goal by rememberSaveable { mutableStateOf(p.goal) }
+    var hours by rememberSaveable { mutableStateOf(p.hours.hourLabel()) }
+    var money by rememberSaveable { mutableStateOf(p.money.toString()) }
+    var city by rememberSaveable { mutableStateOf(p.city) }
+    var distance by rememberSaveable { mutableStateOf(p.commute.toString()) }
+    var online by rememberSaveable { mutableStateOf(p.online) }
+    var depth by rememberSaveable { mutableIntStateOf(p.depth) }
+    var limit by rememberSaveable { mutableStateOf(p.limits) }
     val w =
         Wish(
             c,
-            hours.toDoubleOrNull() ?: 0.0,
+            if (hours == p.hours.hourLabel()) p.hours else (hours.toDoubleOrNull() ?: 0.0),
             money.toIntOrNull() ?: -1,
-            city.trim(),
+            city.trim().removeSuffix("市"),
             distance.toIntOrNull() ?: -1,
             goal.trim(),
             online,
@@ -197,11 +229,11 @@ fun Draft() {
             w.city.isNotEmpty() &&
             w.goal.isNotBlank()
     val generated = remember(w, d.jobs) { if (valid) schedule(w, d.jobs) else emptyList() }
-    val active = generated.filter { it.state == 0 }
+    val active = generated.filter { it.state == 0 && it.career == w.career }
     val sum = active.sumOf { it.cost }
     Page {
         Head("MY EXPLORATION", "把想法排进生活", "未说明的条件有建议值，确认后才会生效。")
-        Choices(careers, c) { c = it }
+        Choices(careers, c, onSelect)
         Field(goal, "最想了解什么") { goal = it.take(160) }
         Row(fill, space) {
             Field(hours, "每周小时数", Modifier.weight(1f), number = true) { hours = it }
@@ -244,17 +276,12 @@ fun Draft() {
             Hint("保存会替换尚未完成的自动任务，保留手动修改、已完成和跳过的记录。更换职业不会取消已有预约。")
         } else Hint("请填入目标、城市，每周 0.5–60 小时，预算 0–100000 元，通勤 0–240 分钟。")
         Act("确认并启用计划", enabled = valid && !v.thinking) {
-            v.save(
-                d.copy(
-                    wish = w,
-                    draft = null,
-                    jobs = generated,
-                    messages = d.messages + Message("已启用 · " + w.summary()),
-                    choices = if (w.career != d.wish.career) emptyMap() else d.choices,
-                )
-            )
+            val base = if (w.career == d.conversation.wish.career) d else
+                d.withDraft(d.drafts[w.career] ?: CareerDraft(w, emptyList()))
+            v.save(base.copy(wish = w, draft = null, jobs = generated,
+                messages = base.messages + Message("已启用 · " + w.summary())))
             v.day = today()
-            v.go("plan")
+            v.showCalendar(today(), false)
             v.say("计划已保存")
         }
     }
@@ -291,11 +318,14 @@ fun Plan() {
     val v = vm
     val d = data
     var show by remember { mutableStateOf<Job?>(null) }
-    var search by remember { mutableStateOf("") }
-    var filter by remember { mutableIntStateOf(0) }
-    var day by remember { mutableStateOf(today()) }
+    var history by rememberSaveable { mutableStateOf(false) }
+    val search = v.calendarSearch
+    val filter = v.calendarFilter
+    val day = v.calendarDay
+    val active = d.careerJobs
+    val completed = active.count { it.state == 1 }
     val jobs =
-        d.jobs
+        active
             .sortedBy { it.day }
             .filter { j ->
                 (j.title + j.detail).contains(search, true) &&
@@ -310,23 +340,23 @@ fun Plan() {
             }
     Page {
         Head("MY PLAN", "我的探索计划")
-        if (d.jobs.isNotEmpty()) {
+        if (active.isNotEmpty()) {
             Panel(bg = palette.surfaceVariant) {
                 T(d.wish.summary(), 16, true)
                 Hint(d.wish.goal)
                 LinearProgressIndicator(
-                    progress = { d.finished.toFloat() / d.jobs.size },
+                    progress = { completed.toFloat() / active.size },
                     modifier = fill.height(7.dp).clip(pill),
                     trackColor = palette.onSurface.copy(alpha = .1f),
                 )
                 Row(fill, Arrangement.SpaceBetween, mid) {
-                    Hint("已完成 ${d.finished} / ${d.jobs.size}")
+                    Hint("已完成 ${completed} / ${active.size}")
                     Link("调整条件") { v.go("draft") }
                 }
                 Row(fill, space) {
                     Act("与向导聊聊", Modifier.weight(1f), true) { v.go("chat") }
-                    Act("线上推演", Modifier.weight(1f)) {
-                        v.day = today()
+                    Act(if (filter == 5) "推演 " + day.pretty() else "线上推演", Modifier.weight(1f)) {
+                        v.day = if (filter == 5) day else today()
                         v.go("story")
                     }
                 }
@@ -339,37 +369,41 @@ fun Plan() {
                 Link("直接制定计划") { v.go("draft") }
             }
         }
-        if (d.jobs.isNotEmpty()) {
+        if (active.isNotEmpty()) {
             val anchor = LocalDate.parse(day)
             val monday = anchor.minusDays(anchor.dayOfWeek.value.toLong() - 1)
             Column(fill, verticalArrangement = tinyGap) {
                 Row(fill, Arrangement.SpaceBetween, mid) {
                     Glyph(Icons.AutoMirrored.Filled.ArrowBack, "上一周") {
-                        day = day.plusDays(-7)
-                        filter = 5
+                        v.calendarDay = day.plusDays(-7)
+                        v.calendarFilter = 5
                     }
                     PickDay(day) {
-                        day = it
-                        filter = 5
+                        v.calendarDay = it
+                        v.calendarFilter = 5
                     }
                     Glyph(Icons.AutoMirrored.Filled.ArrowForward, "下一周") {
-                        day = day.plusDays(7)
-                        filter = 5
+                        v.calendarDay = day.plusDays(7)
+                        v.calendarFilter = 5
                     }
                 }
                 Row(fill, Arrangement.spacedBy(4.dp)) {
                     repeat(7) { n ->
                         val date = monday.plusDays(n.toLong())
                         val current = filter == 5 && day == date.toString()
-                        val hasTask = d.jobs.any { it.day == date.toString() && it.state != 2 }
+                        val hasTask = active.any { it.day == date.toString() && it.state != 2 }
                         val color = if (current) palette.onPrimary else palette.onSurface
                         Column(
                             Modifier.weight(1f)
                                 .clip(little)
                                 .background(if (current) palette.primary else palette.surface)
+                                .semantics {
+                                    selected = current
+                                    contentDescription = date.toString() + if (hasTask) " 有任务" else " 无任务"
+                                }
                                 .clickable {
-                                    day = date.toString()
-                                    filter = 5
+                                    v.calendarDay = date.toString()
+                                    v.calendarFilter = 5
                                 }
                                 .padding(vertical = 6.dp),
                             horizontalAlignment = center,
@@ -388,14 +422,11 @@ fun Plan() {
                     }
                 }
                 if (filter == 5) {
-                    val onDay = d.jobs.filter { it.day == day }
+                    val onDay = active.filter { it.day == day }
                     Hint(
                         "${day.pretty()}   ·   ${onDay.count{it.state==0}} 项待办   ·   ${onDay.filter{it.state==0}.sumOf{it.minutes}} 分钟"
                     )
-                    Link("推演所选日期  →") {
-                        v.day = day
-                        v.go("story")
-                    }
+                    if (onDay.none { it.state != 2 }) Hint("这天没有可推演的任务，可以添加一项小练习。")
                 }
             }
         }
@@ -403,14 +434,15 @@ fun Plan() {
             show = Job("", 30, day = if (filter == 5) day else today(), career = d.wish.career)
         }
         Choices(listOf("全部", "今天", "待办", "完成", "跳过"), filter) {
-            filter = it
-            if (it == 1) day = today()
+            v.calendarFilter = it
+            if (it == 1) v.calendarDay = today()
         }
-        if (d.jobs.isNotEmpty()) Field(search, "搜索任务") { search = it }
+        if (active.isNotEmpty()) Field(search, "搜索任务") { v.calendarSearch = it }
         jobs.forEach { j ->
             Panel(click = { show = j }) {
                 Row(fill, tinyGap, mid) {
-                    Checkbox(j.state == 1, { v.save(v.life.complete(j.key)) })
+                    Checkbox(j.state == 1, { v.save(v.life.complete(j.key)) },
+                        Modifier.semantics { contentDescription = "完成任务 " + j.title })
                     Column(Modifier.weight(1f)) {
                         Label(
                             "${if(j.day==today())"今天" else j.day.pretty()}   /   ${kinds[j.kind]}  ${j.minutes} 分钟"
@@ -422,6 +454,7 @@ fun Plan() {
                 Hint(j.detail + if (j.cost > 0) "   ¥${j.cost}" else "")
                 Row(fill, Arrangement.SpaceBetween, mid) {
                     Link("推演这天") {
+                        v.calendarDay = j.day
                         v.day = j.day
                         v.go("story")
                     }
@@ -450,8 +483,7 @@ fun Plan() {
                         }
                     ) {
                         if (j.state == 1) {
-                            v.selected = ""
-                            v.go("journal")
+                            v.startReview(j.career, j.day, d.photoNote(j), j.key)
                         } else
                             v.save(
                                 d.copy(
@@ -467,11 +499,22 @@ fun Plan() {
                 }
             }
         }
-        if (jobs.isEmpty() && d.jobs.isNotEmpty()) Hint("没有符合条件的任务。")
+        if (jobs.isEmpty() && active.isNotEmpty() && (search.isNotBlank() || filter != 5)) Hint("没有符合条件的任务。")
         Panel {
+            Menu(Icons.AutoMirrored.Filled.List, "全部职业记录", "按职业查看任务与复盘") { history = true }
             Menu(Icons.Default.Create, "每日复盘", "回看感受、照片与下一步") { v.go("reviews") }
             Menu(Icons.Default.Star, "宝石奖励", "完成今日任务，每项 +50") { v.go("gems") }
         }
+    }
+    if (history) Pop("全部职业记录", { history = false }) {
+        careers.forEachIndexed { c, name ->
+            val list = d.jobs.filter { it.career == c }.sortedByDescending { it.day }
+            Label(name + "  ·  已完成 " + list.count { it.state == 1 } + " / " + list.size +
+                "  ·  复盘 " + d.reviews.count { it.career == c })
+            list.forEach { j -> Hint(j.day + "  " + listOf("待办", "完成", "跳过")[j.state] + "  " + j.title) }
+            HorizontalDivider()
+        }
+        Act("查看所有复盘") { history = false; v.allReviews = true; v.go("reviews") }
     }
     show?.let { j -> Editor(j) { show = null } }
 }
@@ -520,7 +563,7 @@ fun Editor(j: Job, close: () -> Unit) {
         if (old)
             Link(if (del) "再次点击确认删除" else "删除任务") {
                 if (del) {
-                    v.save(d.copy(jobs = d.jobs.filterNot { it.key == j.key }))
+                    v.save(d.withoutTask(j))
                     close()
                 } else del = true
             }

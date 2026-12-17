@@ -31,6 +31,9 @@ data class Look(
     val shirt: Int = 0,
     val pants: Int = 0,
     val extra: Int = 0,
+    val eyeSize: Float = 0f,
+    val faceWidth: Float = 0f,
+    val faceLength: Float = 0f,
 )
 
 data class Wish(
@@ -60,6 +63,8 @@ data class Job(
     val slot: Int = -1,
 )
 
+data class CareerDraft(val wish: Wish, val messages: List<Message>)
+
 data class Message(val text: String, val mine: Boolean = false, val source: String = "")
 
 data class Journal(
@@ -70,6 +75,8 @@ data class Journal(
     val day: String = today(),
     val image: String = "",
     val key: String = id(),
+    val career: Int? = null,
+    val originKey: String? = null,
 )
 
 data class Trade(val label: String, val amount: Int, val key: String, val day: String = today())
@@ -85,6 +92,10 @@ data class Post(
     val key: String = id(),
     val sample: Boolean = false,
     val hearts: Int = 0,
+    val career: Int? = null,
+    val actualMinutes: Int? = null,
+    val simulated: Boolean = false,
+    val plannedMinutes: Int? = null,
 )
 
 data class Host(
@@ -119,6 +130,7 @@ data class Visit(
     val note: String = "",
     val key: String = id(),
     val ready: Boolean = false,
+    val receipts: List<BookingReceipt>? = null,
 )
 
 data class Order(
@@ -168,7 +180,25 @@ data class Life(
     val contacts: Map<Int, List<Message>> = emptyMap(),
     val notes: String = "",
     val muted: Boolean = false,
+    val drafts: Map<Int, CareerDraft> = emptyMap(),
+    val bookmarks: Map<String, String> = emptyMap(),
+    val photos: Map<String, Int> = emptyMap(),
+    val serviceUrl: String = "",
+    val changes: Map<String, PlanChange> = emptyMap(),
 ) {
+    val careerJobs get() = jobs.filter { it.career == wish.career }
+    val careerReviews get() = reviews.filter { it.career == wish.career }
+    val conversation get() = CareerDraft(draft ?: wish, messages)
+    fun withDraft(new: CareerDraft): Life {
+        val previous = conversation
+        return copy(
+            drafts = (drafts + (previous.wish.career to previous)) - new.wish.career,
+            draft = new.wish, messages = new.messages,
+        )
+    }
+    fun todayJob(day: String = today()) =
+        careerJobs.firstOrNull { it.day == day && it.state == 0 }
+
     val gems
         get() = trades.sumOf { it.amount }
 
@@ -219,9 +249,12 @@ data class Life(
             b.day <= today().plusDays(30) &&
             b.time in 0..1 &&
             b.host in 0..2 &&
-            (!b.practice || observed(hosts[b.host].career)) &&
+            (!b.practice || visits.any {
+                !it.practice && it.status == 1 && hosts[it.host].career == hosts[b.host].career &&
+                    (it.day < b.day || (it.day == b.day && it.time < b.time))
+            }) &&
             visits.none {
-                it.key != except && it.day == b.day && it.time == b.time && it.status == 0
+                it.key != except && it.day == b.day && it.time == b.time && it.status != 2
             }
 }
 
@@ -315,30 +348,16 @@ val questions =
 
 fun Wish.next() = questions.keys.firstOrNull { it !in known }
 
+internal fun Double.hourLabel(): String =
+    java.math.BigDecimal.valueOf(this).setScale(2, java.math.RoundingMode.HALF_UP)
+        .stripTrailingZeros().toPlainString()
+
 fun Wish.summary() =
-    "${careers[career]} · $city · 每周 ${hours.toString().removeSuffix(".0")} 小时 · ¥$money · ${depths[depth]}" +
+    "${careers[career]} · $city · 每周 ${hours.hourLabel()} 小时 · ¥$money · ${depths[depth]}" +
         if (online) " · 仅线上" else ""
 
-fun parse(input: String, old: Wish): Wish {
-    val t = input.trim()
-    var w = old
-    var keys = old.known
-    val focus = old.next()
-    val c =
-        listOf("摄影|拍照|相机|拍摄", "咖啡|手冲|拿铁", "写作|内容创作|创作者|脚本|文案|自媒体|视频博主").indexOfFirst {
-            Regex(it).containsMatchIn(t)
-        }
-    val requestChange = Regex("换成|改为|改成|想当|想做|想试|换个|转到|转行|换职业").containsMatchIn(t)
-    if (c >= 0 && ("career" !in keys || requestChange || t in careers)) {
-        if ("career" in keys && w.career != c) {
-            w = w.copy(goal = "")
-            keys -= "goal"
-        }
-        w = w.copy(career = c)
-        keys += "career"
-    }
-    val num =
-        t.replace("半小时", "0.5小时").replace("两", "二").replace(Regex("[零一二三四五六七八九十百千]+")) { m ->
+internal fun normalizedNumbers(t: String): String {
+    val digits = t.replace("两", "二").replace(Regex("[零一二三四五六七八九十百千]+")) { m ->
             var a = 0
             var b = 0
             for (ch in m.value) {
@@ -357,10 +376,39 @@ fun parse(input: String, old: Wish): Wish {
             }
             (a + b).toString()
         }
+    return digits.replace(Regex("""(\d+)个?半小时|(\d+)个?小时半""")) {
+        (it.groupValues[1].ifBlank { it.groupValues[2] }) + ".5小时"
+    }.replace("半小时", "0.5小时")
+        .replace(Regex("""(\d+)个?小时\s*(\d{1,2})分钟""")) { match ->
+            (match.groupValues[1].toDouble() * 60 + match.groupValues[2].toInt()).toString() + "分钟"
+        }
+}
+
+fun parse(input: String, old: Wish): Wish {
+    val t = input.trim()
+    var w = old
+    var keys = old.known
+    val focus = old.next()
+    val c =
+        listOf("摄影|拍照|相机|拍摄", "咖啡|手冲|拿铁", "写作|内容创作|创作者|脚本|文案|自媒体|视频博主").indexOfFirst {
+            Regex(it).containsMatchIn(t)
+        }
+    val requestChange = Regex("换成|改为|改成|想当|想做|想试|换个|转到|转行|换职业").containsMatchIn(t)
+    val choosingCareer = c >= 0 && ("career" !in keys || requestChange || t in careers)
+    if (choosingCareer) {
+        if ("career" in keys && w.career != c) {
+            w = w.copy(goal = "")
+            keys -= "goal"
+        }
+        w = w.copy(career = c)
+        keys += "career"
+    }
+    val num = normalizedNumbers(t)
     fun match(pattern: String) = Regex(pattern).find(num)?.groupValues?.get(1)?.toDoubleOrNull()
-    val hours =
-        match("""(\d+(?:\.\d+)?)\s*个?\s*(?:小时|时辰|h)""")
-            ?: if (focus == "hours") num.toDoubleOrNull() else null
+    val time = parseDurations(num, focus)
+    time.trip?.let { w = w.copy(commute = it) }
+    val hours = time.week
+        ?: if (focus == "hours") num.toDoubleOrNull() else null
     if (hours != null && hours.isFinite() && hours > 0) {
         w = w.copy(hours = hours.coerceIn(0.5, 60.0))
         keys += "hours"
@@ -400,7 +448,7 @@ fun parse(input: String, old: Wish): Wish {
             )
             .firstOrNull { it in t }
             ?: if (
-                focus == "city" &&
+                !choosingCareer && focus == "city" && time.week == null && time.trip == null &&
                     t.length in 2..8 &&
                     t.none { it.isDigit() } &&
                     !Regex("线上|限制|分钟|通勤|没有|无障碍").containsMatchIn(t)
@@ -411,10 +459,9 @@ fun parse(input: String, old: Wish): Wish {
         w = w.copy(city = city)
         keys += "city"
     }
-    match("""(\d+)\s*分钟""")?.let { w = w.copy(commute = it.toInt().coerceIn(0, 240)) }
     if (Regex("线上|不出门|远程|没法出门").containsMatchIn(t)) w = w.copy(online = true)
     if (Regex("可以线下|恢复线下|想去现场").containsMatchIn(t)) w = w.copy(online = false)
-    if (Regex("限制|体力|无障碍|通勤|不便|不能久站|分钟").containsMatchIn(t)) w = w.copy(limits = t.take(100))
+    if (Regex("限制|体力|无障碍|不便|不能久站").containsMatchIn(t)) w = w.copy(limits = t.take(100))
     val dep =
         listOf("粗略|入门|尝鲜|先了解|初步", "深入|观察再|深度", "沉浸|整周").indexOfFirst {
             Regex(it).containsMatchIn(t)
@@ -424,7 +471,7 @@ fun parse(input: String, old: Wish): Wish {
         keys += "depth"
     }
     if (
-        (focus == "goal" && keys == old.known && !t.contains("不知道")) ||
+        (!choosingCareer && focus == "goal" && keys == old.known && time.week == null && time.trip == null && !time.ambiguous && !t.contains("不知道")) ||
             Regex("最想|吸引|喜欢|担心|目标|想学|想了解|在意").containsMatchIn(t)
     ) {
         w = w.copy(goal = t.take(160))
@@ -435,7 +482,7 @@ fun parse(input: String, old: Wish): Wish {
 
 // Keep the user's edits intact. Only automatically scheduled work may move.
 fun schedule(w: Wish, previous: List<Job>, start: String = today()): List<Job> {
-    val kept = previous.filter { it.manual || it.state != 0 }
+    val kept = previous.filter { it.career != w.career || it.manual || it.state != 0 }
     val result = kept.toMutableList()
     val budget = (w.hours * 60).toInt().coerceAtLeast(30)
     val slots =
@@ -445,7 +492,7 @@ fun schedule(w: Wish, previous: List<Job>, start: String = today()): List<Job> {
             else -> (0..6).toList()
         }
     var offset = 0
-    var spent = kept.filter { it.state != 2 && it.day >= start }.sumOf { it.cost }
+    var spent = kept.filter { it.career == w.career && it.state != 2 && it.day >= start }.sumOf { it.cost }
     for ((index, slot) in slots.withIndex()) {
         if (kept.any { it.career == w.career && it.slot == slot && it.day >= start.plusDays(-6) })
             continue
@@ -485,7 +532,7 @@ fun schedule(w: Wish, previous: List<Job>, start: String = today()): List<Job> {
                 if (it < 0) -1 else it / 7
             }
         while (
-            result.filter { it.state != 2 && week(it.day) == offset / 7 }.sumOf { it.minutes } +
+            result.filter { it.career == w.career && it.state != 2 && week(it.day) == offset / 7 }.sumOf { it.minutes } +
                 minutes > budget
         ) offset = (offset / 7 + 1) * 7
         val title =
@@ -525,4 +572,29 @@ fun schedule(w: Wish, previous: List<Job>, start: String = today()): List<Job> {
         offset++
     }
     return result.sortedBy { it.day }
+}
+
+internal data class Durations(val week: Double?, val trip: Int?, val ambiguous: Boolean)
+
+internal fun parseDurations(input: String, focus: String? = null): Durations {
+    var week: Double? = null
+    var trip: Int? = null
+    var ambiguous = false
+    var previous = 0
+    val pattern = Regex("""(\d+(?:\.\d+)?)\s*个?\s*(小时|时辰|[hH]|分钟|分|min)""")
+    for (m in pattern.findAll(input)) {
+        val context = input.substring(previous, m.range.first)
+        val weekly = listOf("周","星期","每礼拜","每七天","练习时间").maxOf { context.lastIndexOf(it) }
+        val commute = listOf("通勤","单程","路上","路程","车程","交通","出行").maxOf { context.lastIndexOf(it) }
+        val inMinutes = m.groupValues[2] in setOf("分钟","分","min")
+        val minutes = (m.groupValues[1].toDoubleOrNull() ?: continue) * (if (inMinutes) 1 else 60)
+        when {
+            commute > weekly -> trip = minutes.toInt().coerceIn(0,240)
+            weekly > commute || focus == "hours" || !inMinutes ->
+                if (minutes > 0) week = (minutes / 60.0).coerceIn(.5,60.0)
+            else -> ambiguous = true
+        }
+        previous = m.range.last + 1
+    }
+    return Durations(week, trip, ambiguous)
 }

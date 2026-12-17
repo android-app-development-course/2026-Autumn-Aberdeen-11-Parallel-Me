@@ -2,52 +2,77 @@
 
 *Before you change your life, try another one.*
 
-What could you learn about working as a photographer with four hours a week and a budget of ¥300? **Parallel Me** turns a career you are curious about into a short, editable plan. Try a day in a pixel-art world, change one decision, then see what you would actually do with the time you have.
+What could you learn about photography with four hours a week and ¥300? In **Parallel Me**, Lin Yue starts with a cup and half an hour. She can compare three kinds of light, see what rain would change, then decide which activity deserves a spot on her calendar.
 
-**Phase 3 · Android preview 1.0.1** · Android 8.0+ · Simplified Chinese interface
+**Android 2.0.1** · Android 8.0 or later · Simplified Chinese · Offline demo available
 
-[Download the preview APK (11.4 MiB)](downloads/ParallelMe-1.0.1.apk?raw=true) · [Run or build the app](ParallelMe/README.md) · [Verification notes](ParallelMe/Verification.md)
+[Download 2.0.1 for a fresh install](downloads/ParallelMe-2.0.1-debug.apk?raw=true) · [Upgrade from our 1.0.1 APK](downloads/ParallelMe-2.0.1-upgrade.apk?raw=true) · [Installation and source](ParallelMe/README.md)
 
-![The home screen, avatar editor and a morning scene in a photographer's day](docs/images/parallel-me.png)
+[1.0.1 version page](docs/releases/1.0.1.md) · [Classmate feedback and design decisions (PDF)](docs/ParallelMe-Feedback-2.0.1.pdf) · [Test results](ParallelMe/Verification.md)
 
-*Android UI renders from the automated walkthrough. The demo account follows Lin Yue as she explores photography in Guangzhou.*
+<p align="center">
+  <img src="docs/images/candidate-upgrade.png" width="28%" alt="Lin Yue's home page after an upgrade, with today's observation task">
+  &nbsp;
+  <img src="docs/images/candidate-face.png" width="28%" alt="Adjusting the avatar's face and hair">
+  &nbsp;
+  <img src="docs/images/candidate-booking.png" width="28%" alt="Selecting a visit with unavailable times labelled">
+</p>
 
-**Update for 1.0.0 users.** Install 1.0.1 over the previous preview to fix first-time demo login on Android. The two distributed APKs use the same signing key. Existing local progress is preserved.
+*Android 17 emulator, version 2.0.1. This profile has reached its second day. A new demo starts with the photography exercise.*
 
-## One decision changes the day
+## Try one decision
 
-1. **Choose a direction.** Try photography, coffee making or content creation. Set a goal, a weekly time allowance and a budget. Review the draft before adding tasks to the calendar.
-2. **Rehearse a day.** Step through the morning, work and reflection scenes. In the demo photography task, choose the rainy-day option. The calendar now asks you to spend 15 minutes observing reflections through a window.
-3. **Try something small.** Complete a task, earn gems and change your character's outfit. Explore a host profile or rehearse an observation visit before planning a practice session.
-4. **Look back.** Record what you enjoyed, what felt difficult and what you would try next. Keep the reflection private or write a separate entry for the on-device community demo.
+1. **Open the demo.** Install on an Android device or drag the APK onto an Android Studio emulator. Choose the demo link under the login form. The first task asks you to compare light for 30 minutes.
+2. **Look at the same cup three ways.** Start the rehearsal and advance to scene three. Compare front, side and back lighting in the simulated viewfinder. Choose a shot to carry into your reflection.
+3. **Make it rain.** Preview the rainy-day option and return home. The task still takes 30 minutes. Confirm the change and the guide, home screen and calendar switch together to a 15-minute window exercise. You can undo it.
+4. **Plan tomorrow.** Save a next step in your reflection. Edit it later and update the existing task without losing a time or date you set by hand.
 
-The original audience hypothesis focused on adults aged 40 to 55 revisiting ambitions alongside work and family commitments. Whether this approach helps them make better decisions remains a question for user research.
+The photography exercise uses three pre-rendered images. It requires neither a camera nor a model service. You can also explore coffee making and content creation, keep separate drafts and spend earned gems on clothes for your character.
 
-## From concept to Android
+> **Keep your progress.** The two 2.0.1 downloads use different debug certificates. Choose the upgrade APK if you installed 1.0.0 or 1.0.1 from this repository. For a build from another computer, use a separate emulator if the signature differs. Uninstalling erases local profiles.
 
-| Phase | What changed | Project materials |
+## How the app changed
+
+### 1.0.0 → 1.0.1 · Getting through the door
+
+The [first Android preview](https://github.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/tree/8a3cf5b47f87577faa466cc3b9e4e08d8c993560) connected the guide, a calendar, pixel-art scenes and an avatar editor. Then an Android 15 emulator exposed a first-use bug. A password check rejected the demo account before anyone could try the app. [Version 1.0.1](docs/releases/1.0.1.md) separated demo access from personal account passwords. We checked first use, repeat login and a cold restart.
+
+### 2.0.0 · Putting today's task first
+
+The team collected feedback from **15 classmates** and grouped it into **28 suggestions**. The [feedback register (PDF)](docs/ParallelMe-Feedback-2.0.1.pdf) links each anonymous participant to the original issue, the team’s decision and a way to check the change. It records 16 priority changes, seven extensions and five ideas for later. The entries are team summaries in Chinese, with an English index.
+
+<p align="center">
+  <img src="docs/images/baseline-home.png" width="26%" alt="1.0.1 home page offering a conversation with the guide">
+  &nbsp;
+  <img src="docs/images/emulator-compare.png" width="26%" alt="2.0.0 comparison of three lighting directions">
+  &nbsp;
+  <img src="docs/images/emulator-difference.png" width="26%" alt="2.0.0 preview of a shorter rainy-day exercise">
+</p>
+
+*From left to right, the 1.0.1 home screen and two 2.0.0 rehearsal decisions. All three are emulator captures.*
+
+- **P01 and P04** helped connect the first task to the guide and calendar. Trying an alternative now leaves the original plan intact until the user confirms it.
+- **P05 and P06** led to finer face and hair controls, a temporary reference photo and one total for an outfit before spending gems.
+- **P08 and P09** raised scheduling and consent questions. Simulated visits now check host and staff availability and preserve previous agreement records.
+- **P11 and P12** prompted limits on first messages between local profiles and a way to turn a reflection into tomorrow’s task.
+
+### 2.0.1 · Keeping context when switching screens
+
+Changing careers now restores each draft, including a zero budget, earlier messages and unsaved goals. From a completed observation, the next practice uses its own task duration. Going back returns to the observation and its notes. [See the checks and remaining device coverage](ParallelMe/Verification.md).
+
+## Project archive
+
+| Phase | Focus | Materials |
 | --- | --- | --- |
-| 1 · Concept | We started with a question about postponed ambitions and proposed a journey from reflection to a small experiment. | [Business plan](Parallel_Me_Business_Plan.pdf) · [Presentation](Parallel_Me_Presentation.pptx) |
-| 2 · Interaction design | A browser prototype let us walk through the proposed experience and discuss how the screens fit together. | [HTML prototype](Parallel_Me_Phase2_Demo.html) · [Presentation](Parallel_Me_Phase2_Presentation.pptx) |
-| 3 · Working preview | We built a native Kotlin and Jetpack Compose app. Decisions update saved tasks, outfits persist between sessions and the guide can run offline. | [Android project](ParallelMe/) · [Test coverage](ParallelMe/Verification.md) |
+| 1 · Concept | Exploring postponed ambitions alongside work and family | [Business plan](Parallel_Me_Business_Plan.pdf) · [Presentation](Parallel_Me_Presentation.pptx) |
+| 2 · Interaction design | Walking through the proposed flow in a browser | [HTML prototype](Parallel_Me_Phase2_Demo.html) · [Presentation](Parallel_Me_Phase2_Presentation.pptx) |
+| 3 · Android | Kotlin, Jetpack Compose, Room and DataStore | [Source](ParallelMe/) · [Character studies](docs/images/characters.png) · [Pixel-art settings](docs/images/scenes.png) |
 
-To revisit Phase 2, download the HTML file and open it in a browser.
+Download the Phase 2 HTML file and open it in a browser to revisit the prototype. Our original audience hypothesis concerned adults aged 40 to 55. The classmate feedback helps us improve the interface. We have yet to test the concept with that intended audience.
 
-### Designing a character and a place
+## What stays on the device
 
-The avatar editor pairs **14 hairstyles** with **six face shapes**. Small choices such as a hair clip, glasses or a different expression help distinguish characters at phone size. The rehearsal uses **16 pixel-art settings** with changing light, weather and workspaces.
-
-![Pixel-art settings including a studio, coffee counter, a rainy street and a bedroom at night](docs/images/scenes.png)
-
-[View 15 character combinations](docs/images/characters.png)
-
-## What the preview can do
-
-- **On the device.** A rule-based guide works without a service. Room stores local accounts and progress. DataStore keeps device preferences. The demo account shares progress on the same installation.
-- **With a model.** An optional computer-hosted Qwen model selects a practice exercise and a reflection prompt. The app checks time and budget constraints. The source also includes an optional remote model adapter. No model weights or API keys are required for the basic walkthrough.
-- **Simulated services.** Community posts, hosts, bookings, membership, payments and signing are local demonstrations. There are no live hosts, transactions, insurance policies or cross-device accounts. Use fictional details for testing.
-
-The current build passed **22 Android-side automated tests** and **five guide tests**. The Android UI was exercised with Robolectric on API 35. Physical devices, compatibility testing and participant feedback are still pending. [Read the test conditions and open questions](ParallelMe/Verification.md).
+The local guide works offline. An optional computer-hosted model can suggest exercises. Community features run between profiles on the same installation. Visits, agreements, payments and insurance are classroom simulations. Use fictional details. The project includes no production accounts, real bookings or model weights.
 
 ## Team
 

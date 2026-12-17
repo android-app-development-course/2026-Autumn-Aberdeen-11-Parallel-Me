@@ -117,7 +117,16 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
             MaterialTheme(colorScheme = if (dark) colorNight else colorDay) {
-                CompositionLocalProvider(LocalGame provides v, LocalReduced provides v.reduced) {
+                var systemReduced by remember { mutableStateOf(isSystemReduced(v.app)) }
+                DisposableEffect(lifecycle) {
+                    val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) systemReduced = isSystemReduced(v.app)
+                        if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) v.narrate("")
+                    }
+                    lifecycle.addObserver(observer)
+                    onDispose { lifecycle.removeObserver(observer) }
+                }
+                CompositionLocalProvider(LocalGame provides v, LocalReduced provides (v.reduced || systemReduced)) {
                     Shell()
                 }
             }
@@ -130,31 +139,10 @@ fun Shell() {
     val v = vm
     var splash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
-        delay(if (v.reduced) 100 else 920)
+        delay(if (v.reduced || isSystemReduced(v.app)) 100 else 920)
         splash = false
     }
-    var speech by remember { mutableStateOf<TextToSpeech?>(null) }
-    DisposableEffect(v.speak) {
-        var reader: TextToSpeech? = null
-        if (v.speak)
-            reader =
-                TextToSpeech(v.app) {
-                    if (it == TextToSpeech.SUCCESS) {
-                        reader?.language = lang
-                        speech = reader
-                    }
-                }
-        onDispose {
-            reader?.shutdown()
-            speech = null
-        }
-    }
-    LaunchedEffect(v.speaking, speech) {
-        if (v.speaking.isNotBlank() && speech != null) {
-            speech?.speak(v.speaking, TextToSpeech.QUEUE_FLUSH, null, "reply")
-            v.speaking = ""
-        }
-    }
+    Narrator(v)
     Box(
         Modifier.fillMaxSize().background(palette.background).safeDrawingPadding().imePadding(),
         contentAlignment = Alignment.TopCenter,
@@ -174,7 +162,7 @@ fun Shell() {
                         LaunchedEffect(Unit) { shown = true }
                         val opacity by
                             animateFloatAsState(
-                                if (shown || v.reduced) 1f else .6f,
+                                if (shown || LocalReduced.current) 1f else .6f,
                                 tween(200),
                                 label = "enter",
                             )
@@ -215,6 +203,7 @@ fun Shell() {
                 if (r in tabs) Bottom()
             }
         }
+        if (v.savingVisit) LinearProgressIndicator(fill.align(Alignment.TopCenter))
         LaunchedEffect(v.stamp) {
             delay(2550)
             v.notice = ""
@@ -258,7 +247,7 @@ fun T(
 fun Hint(s: String, modifier: Modifier = Modifier) =
     T(s, 13, false, palette.onSurfaceVariant, modifier)
 
-@Composable fun Label(s: String) = T(s, 12, true, palette.primary)
+@Composable fun Label(s: String) = T(s, 13, true, if (palette.background == Cream) Color(0xff91422a) else palette.primary)
 
 @Composable
 fun Section(s: String, action: String = "", onClick: () -> Unit = {}) {
@@ -340,7 +329,7 @@ fun Link(s: String, f: () -> Unit) {
     TextButton(
         onClick = f,
         contentPadding = PaddingValues(6.dp, 5.dp),
-        modifier = Modifier.heightIn(min = 40.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
     ) {
         Text(s, color = palette.primary, fontWeight = titleWeight, fontSize = 14.sp)
     }
@@ -359,11 +348,11 @@ fun Tag(text: String, yes: Boolean = false, action: () -> Unit) {
         13,
         true,
         if (yes) palette.onPrimary else palette.onSurface,
-        Modifier.clip(pill)
+        Modifier.semantics { selected = yes }.clip(pill)
             .background(bg)
             .border(1.dp, if (yes) bg else palette.outlineVariant, pill)
             .clickable(onClick = action)
-            .padding(15.dp, 11.dp),
+            .padding(15.dp, 15.dp),
     )
 }
 

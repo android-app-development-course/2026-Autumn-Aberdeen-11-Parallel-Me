@@ -15,6 +15,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.*
 import androidx.room.Entity
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.work.*
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
@@ -32,7 +34,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class ParallelApp : Application(), androidx.work.Configuration.Provider {
+open class ParallelApp : Application(), androidx.work.Configuration.Provider {
     override val workManagerConfiguration: androidx.work.Configuration
         get() = androidx.work.Configuration.Builder().build()
 }
@@ -49,6 +51,11 @@ data class Account(
 
 @Dao
 interface Profiles {
+    @Query("SELECT * FROM Account WHERE substr(data,1,1) = '{' ORDER BY user")
+    suspend fun legacy(): List<Account>
+
+    @Query("SELECT * FROM Account") suspend fun all(): List<Account>
+
     @Query("SELECT * FROM Account WHERE user=:user") suspend fun load(user: String): Account?
 
     @Insert suspend fun create(account: Account)
@@ -59,9 +66,27 @@ interface Profiles {
     @Query("DELETE FROM Account WHERE user=:user") suspend fun remove(user: String)
 }
 
-@Database(entities = [Account::class], version = 1)
+val rosterMigration = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) { db.execSQL(BOOKING_TABLE_SQL) }
+}
+
+suspend fun migrateProfiles(db: Archive) = db.withTransaction {
+    for (a in db.profiles().legacy()) {
+        val original = a.decodeLife()
+        val life = if (a.user == DEMO) original.copy(messages = original.messages.map {
+            if (it.source == "示例" && it.text.contains("选出三张喜欢的照片"))
+                it.copy(text = "计划已经生成。今天的具体安排可以在任务卡上查看。")
+            else it
+        }) else original
+        backfillSlots(db, a.user, life)
+        db.profiles().save(a.user, life.encodeFor(a.user))
+    }
+}
+
+@Database(entities = [Account::class, BookingSlot::class], version = 2)
 abstract class Archive : RoomDatabase() {
     abstract fun profiles(): Profiles
+    abstract fun slots(): BookingDao
 
     companion object {
         @Volatile private var instance: Archive? = null
@@ -75,6 +100,7 @@ abstract class Archive : RoomDatabase() {
                                 Archive::class.java,
                                 "parallel.db",
                             )
+                            .addMigrations(rosterMigration)
                             .build()
                             .also { instance = it }
                 }
@@ -96,7 +122,7 @@ private val voice = booleanPreferencesKey("speech")
 const val DEMO = "林悦 · 演示"
 
 // The reserved demo profile has no password. Keep the existing non-null Room columns.
-private fun demoAccount() = Account(DEMO, byteArrayOf(), byteArrayOf(), json.toJson(sample()))
+private fun demoAccount() = Account(DEMO, byteArrayOf(), byteArrayOf(), sample().encodeFor(DEMO))
 
 internal fun accountError(error: Exception): String =
     when (error) {
@@ -117,13 +143,80 @@ fun sample(): Life {
         messages =
             listOf(
                 Message("我想试试摄影师的生活，每周有 4 小时，预算 300 元，在广州。", true),
-                Message("给你安排了四件小事。今天，从选出三张喜欢的照片开始。也可以随时告诉我新的想法。", source = "示例"),
+                Message("摄影计划已经生成。看看今天的任务卡，随时告诉我你想怎样调整。", source = "示例"),
             ),
     )
 }
 
 class World(val app: Application) : AndroidViewModel(app) {
-    private val dao = Archive.open(app).profiles()
+    private val db = Archive.open(app)
+    private val dao = db.profiles()
+    var calendarDay by mutableStateOf(today())
+    var calendarFilter by mutableIntStateOf(0)
+    var calendarSearch by mutableStateOf("")
+    var allReviews by mutableStateOf(false)
+    var reviewOrigin by mutableStateOf<String?>(null)
+    fun startReview(career: Int, on: String, seed: String = "", origin: String? = null) {
+        reviewOrigin = origin
+        selected = ""
+        reviewCareer = career
+        reviewDay = on
+        reviewSeed = seed
+        go("journal")
+    }
+    var reviewSeed by mutableStateOf("")
+    var reviewCareer by mutableStateOf<Int?>(null)
+    var reviewDay by mutableStateOf<String?>(null)
+    var savingVisit by mutableStateOf(false)
+        private set
+    var narratorActive by mutableStateOf(false)
+    var utterance by mutableIntStateOf(0)
+    var narrationRequest by mutableStateOf("")
+    private var guideRequest: kotlinx.coroutines.Job? = null
+
+    fun narrate(text: String) {
+        narrationRequest = text
+        utterance++
+    }
+    private fun leavePage() {
+        if (route == "journal") {
+            reviewSeed = ""; reviewCareer = null; reviewDay = null; reviewOrigin = null
+        }
+        if (route in listOf("chat", "story")) narrate("")
+    }
+    val editingActivePlan get() = history.lastOrNull() == "plan" && life.careerJobs.isNotEmpty()
+
+    fun showCalendar(date: String, filtered: Boolean = true) {
+        calendarDay = date
+        calendarFilter = if (filtered) 5 else 0
+        calendarSearch = ""
+        go("plan")
+    }
+    private fun changeDraft(new: CareerDraft) {
+        guideRequest?.cancel()
+        thinking = false
+        save(life.withDraft(new))
+        go("chat")
+    }
+    fun restoreCareer(career: Int) {
+        life.drafts[career]?.let { changeDraft(it) }
+    }
+    fun switchCareer(career: Int, inherit: Boolean) {
+        require(career in careers.indices)
+        val old = life.conversation.wish
+        val start = if (inherit) old.copy(career = career, goal = "",
+            known = (old.known + "career") - "goal") else Wish(career = career, known = setOf("career"))
+        changeDraft(CareerDraft(start, listOf(Message("我想试试" + careers[career], true),
+            Message(questions.getValue("goal")))))
+    }
+    fun configureGuide(url: String) {
+        require(url.isBlank() || Network.allowed(url))
+        guideRequest?.cancel()
+        thinking = false
+        endpoint = url
+        save(life.copy(serviceUrl = url))
+    }
+
     private val writes = Mutex()
     var life by mutableStateOf(Life())
         private set
@@ -149,12 +242,13 @@ class World(val app: Application) : AndroidViewModel(app) {
     var selected by mutableStateOf("")
     var host by mutableIntStateOf(0)
     var practice by mutableStateOf(false)
+    // The source detail must survive opening and discarding a new booking.
+    var visitKey by mutableStateOf("")
     var booking by mutableStateOf<Visit?>(null)
     var resume by mutableStateOf(false)
     var stamp by mutableIntStateOf(0)
     private var epoch = 0
 
-    var speaking by mutableStateOf("")
 
     fun say(text: String) {
         notice = text
@@ -162,13 +256,25 @@ class World(val app: Application) : AndroidViewModel(app) {
     }
 
     fun go(dest: String) {
-        if (dest == route) return
+        if (dest == route || savingVisit) return
+        if (route == "reviews" && dest != "journal") allReviews = false
+        leavePage()
         if (dest in tabs) history = if (dest == "world") emptyList() else listOf("world")
         else history = history + route
         route = dest
     }
 
+    fun finishReview(seeAll: Boolean) {
+        if (route != "journal") return
+        if (history.lastOrNull() == "reviews") back()
+        else { leavePage(); route = "reviews" }
+        allReviews = seeAll
+    }
+
     fun back() {
+        if (savingVisit) return
+        if (route == "reviews") allReviews = false
+        leavePage()
         if (route == "book") resume = false
         route = history.lastOrNull() ?: "world"
         history = history.dropLast(1)
@@ -179,7 +285,7 @@ class World(val app: Application) : AndroidViewModel(app) {
             app.settings.edit {
                 it[quiet] = reduced
                 it[modeKey] = mode
-                it[server] = endpoint
+                it.remove(server)
                 it[reminders] = remind
                 it[voice] = speak
             }
@@ -207,7 +313,12 @@ class World(val app: Application) : AndroidViewModel(app) {
                     val p = app.settings.data.first()
                     reduced = p[quiet] ?: false
                     mode = p[modeKey] ?: 0
-                    endpoint = p[server] ?: ""
+                    if (p[server] != null) app.settings.edit { it.remove(server) }
+                    migrateProfiles(db)
+                    if (app.fileList().any { it.startsWith("image-") }) {
+                        try { withContext(Dispatchers.IO) { app.prepareImages(db) } }
+                        catch (e: Exception) { say("部分旧照片暂未升级，原文件已保留") }
+                    }
                     remind = p[reminders] ?: false
                     speak = p[voice] ?: false
                     val name = p[session] ?: ""
@@ -218,8 +329,12 @@ class World(val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun enter(a: Account) {
-        val d = json.fromJson(a.data, Life::class.java)
+    private suspend fun enter(a: Account) {
+        val d = withContext(Dispatchers.IO) { a.decodeLife() }
+        endpoint = d.serviceUrl.takeIf { it.isNotBlank() && Network.allowed(it) }.orEmpty()
+        reviewSeed = ""; reviewCareer = null; reviewDay = null; reviewOrigin = null
+        allReviews = false
+        calendarDay = today(); calendarFilter = 0; calendarSearch = ""
         life = d
         user = a.user
         history = emptyList()
@@ -227,6 +342,7 @@ class World(val app: Application) : AndroidViewModel(app) {
         day = today()
         selected = ""
         resume = false
+        visitKey = ""
         booking = null
         host = 0
         practice = false
@@ -257,7 +373,7 @@ class World(val app: Application) : AndroidViewModel(app) {
                                             n,
                                             salt,
                                             verify(pass, salt),
-                                            json.toJson(Life(name = n)),
+                                            Life(name = n).encodeFor(n),
                                         )
                                     }
                                 }
@@ -291,15 +407,19 @@ class World(val app: Application) : AndroidViewModel(app) {
     }
 
     fun logout(delete: Boolean = false) {
+        if (savingVisit || busy || user.isBlank()) return
         val n = user
         val old = life
+        guideRequest?.cancel()
+        narrate("")
+        endpoint = ""
         epoch++
         thinking = false
         loading = false
-        speaking = ""
         busy = true
         user = ""
         life = Life()
+        visitKey = ""; booking = null; resume = false
         history = emptyList()
         route = "world"
         viewModelScope.launch {
@@ -307,20 +427,90 @@ class World(val app: Application) : AndroidViewModel(app) {
                 writes.withLock {
                     app.settings.edit { it.remove(session) }
                     if (delete) {
-                        dao.remove(n)
+                        withContext(Dispatchers.IO) { clearSocial(app, n) }
+                        db.withTransaction {
+                            db.slots().clearOwner(n)
+                            dao.remove(n)
+                        }
                         (old.posts.map { it.image } + old.reviews.map { it.image })
                             .filter { it.isNotEmpty() }
                             .forEach { app.deleteFile(it) }
                     }
                 }
+            } catch (e: Exception) {
+                say("清理未完成，请重新进入账号检查数据")
             } finally {
                 busy = false
             }
         }
     }
 
+    fun resetDemo() {
+        if (user != DEMO || savingVisit) return
+        val old = life
+        epoch++
+        guideRequest?.cancel()
+        thinking = false
+        loading = false
+        savingVisit = true
+        viewModelScope.launch {
+            try {
+                writes.withLock {
+                    val fresh = sample()
+                    val encoded = withContext(Dispatchers.IO) {
+                        clearSocial(app, DEMO)
+                        fresh.encodeFor(DEMO)
+                    }
+                    db.withTransaction {
+                        db.slots().clearOwner(DEMO)
+                        dao.save(DEMO, encoded)
+                    }
+                    life = fresh
+                    visitKey = ""; booking = null; resume = false
+                    endpoint = ""
+                    calendarFilter = 0; calendarDay = today(); calendarSearch = ""
+                    (old.posts.map { it.image } + old.reviews.map { it.image })
+                        .filter { it.isNotEmpty() }.forEach { app.deleteFile(it) }
+                }
+                savingVisit = false
+                go("world")
+            } catch (e: Exception) { say("重置失败，请检查本机存储") }
+            finally { savingVisit = false }
+        }
+    }
+
+    fun commitVisit(next: Life, after: () -> Unit) {
+        if (savingVisit || user.isBlank()) return
+        val owner = user
+        val before = life
+        savingVisit = true
+        viewModelScope.launch {
+            try {
+                writes.withLock {
+                    db.withTransaction {
+                        val persisted = checkNotNull(dao.load(owner)).decodeLife()
+                        if (persisted.visits != before.visits)
+                            throw BookingConflict("预约状态已变化，请重新加载")
+                        syncSlots(db, owner, before, next)
+                        dao.save(owner, next.encodeFor(owner))
+                    }
+                    life = next
+                }
+                savingVisit = false
+                after()
+            } catch (e: BookingConflict) {
+                say(e.message ?: "请重新选择场次")
+            } catch (e: Exception) {
+                say("预约未写入，原安排保持不变")
+            } finally {
+                savingVisit = false
+            }
+        }
+    }
+
     fun save(next: Life) {
-        if (user.isEmpty() || next == life) return
+        if (user.isEmpty() || next == life || savingVisit) return
+        if (next.visits != life.visits) return say("预约内容已变更，请重新打开此页")
         val n = user
         val prev = life
         life = next
@@ -328,7 +518,11 @@ class World(val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching {
                     writes.withLock {
-                        dao.save(n, withContext(Dispatchers.Default) { json.toJson(next) })
+                        dao.save(n, withContext(Dispatchers.IO) { next.encodeFor(n) })
+                        val removed = prev.attachments - next.attachments
+                        if (removed.isNotEmpty()) withContext(Dispatchers.IO) {
+                            removed.forEach { app.deleteFile(it) }
+                        }
                     }
                 }
                 .onFailure { say("数据未保存，请检查可用空间") }
@@ -339,17 +533,28 @@ class World(val app: Application) : AndroidViewModel(app) {
         if (thinking || text.isBlank()) return
         val msg = text.trim().take(600)
         val before = life.draft ?: life.wish
-        val w = parse(msg, before)
-        val messages = (life.messages + Message(msg, true)).takeLast(200)
-        save(life.copy(messages = messages, draft = w))
+        val parsed = parse(msg, before)
+        val switching = parsed.career != before.career
+        val previous = if (switching) life.drafts[parsed.career] else null
+        // Apply explicit changes to the target career's saved conditions, not the one we left.
+        val w = previous?.let { parse(msg, it.wish) } ?: parsed
+        val base = if (switching) life.withDraft(CareerDraft(w, previous?.messages.orEmpty())) else life
+        val messages = (base.messages + Message(msg, true)).takeLast(200)
+        save(base.copy(messages = messages, draft = w))
         val e = epoch
         thinking = true
-        viewModelScope.launch {
+        guideRequest = viewModelScope.launch {
             val remote =
                 if (endpoint.isBlank()) null
                 else runCatching { Network.guide(endpoint, messages, w, life.guide) }.getOrNull()
             if (e != epoch) return@launch
-            val wish = remote?.first ?: w
+            val durations = parseDurations(normalizedNumbers(msg), (previous?.wish ?: before).next())
+            val wish = remote?.first?.copy(
+                career = if ("career" in w.known) w.career else remote.first.career,
+                hours = if (durations.week != null || durations.trip != null || durations.ambiguous) w.hours else remote.first.hours,
+                commute = if (durations.week != null || durations.trip != null || durations.ambiguous) w.commute else remote.first.commute,
+                known = if ("hours" !in w.known && (durations.ambiguous || durations.trip != null)) remote.first.known - "hours" else remote.first.known,
+            ) ?: w
             val question = questions[wish.next()]
             val local =
                 when {
@@ -364,12 +569,13 @@ class World(val app: Application) : AndroidViewModel(app) {
             val concise =
                 if (life.guide == 1 && question != null) "进度 ${wish.known.size}/6，先确定可行范围。"
                 else local
-            val reply = (remote?.second ?: concise) + (question?.let { "\n$it" } ?: "")
+            val reply = if (durations.ambiguous) "你说的是每周能投入的时间，还是单程通勤时间？"
+                else (remote?.second ?: concise) + (question?.let { "\n$it" } ?: "")
             val source =
                 if (remote != null) "在线 AI" else if (endpoint.isBlank()) "本地向导" else "网络暂不可用 · 已转本地"
             if (life.messages == messages && life.draft == w) {
                 save(life.copy(draft = wish, messages = messages + Message(reply, source = source)))
-                if (speak) speaking = reply
+                if (speak && route == "chat") narrate(reply)
             }
             thinking = false
         }
@@ -413,7 +619,7 @@ class Morning(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
             Archive.open(ctx).profiles().load(pref[session] ?: return Result.success())
                 ?: return Result.success()
         val n =
-            json.fromJson(acc.data, Life::class.java).jobs.count {
+            acc.decodeLife().careerJobs.count {
                 it.day == today() && it.state == 0
             }
         if (n > 0) {

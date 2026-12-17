@@ -4,6 +4,8 @@ import android.graphics.Canvas as Sheet
 import android.graphics.Color as Pigment
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -50,6 +52,7 @@ fun shade(v: Int, f: Float): Int {
 }
 
 private val paths = mutableMapOf<String, Path>()
+private val tints = mutableMapOf<Pair<Int, Int>, LinearGradient>()
 
 class Ink(val c: Sheet) {
     val p =
@@ -67,6 +70,15 @@ class Ink(val c: Sheet) {
 
     fun path(s: String, v: Int, w: Int = 0) =
         c.drawPath(paths.getOrPut(s) { PathParser.createPathFromPathData(s)!! }, color(v, w))
+
+    fun tinted(s: String, top: Int, bottom: Int) {
+        val paint = color(top)
+        paint.shader = tints.getOrPut(top to bottom) {
+            LinearGradient(62f, 48f, 118f, 157f, top, bottom, Shader.TileMode.CLAMP)
+        }
+        c.drawPath(paths.getOrPut(s) { PathParser.createPathFromPathData(s)!! }, paint)
+        paint.shader = null
+    }
 
     fun dot(x: Int, y: Int, r: Int, v: Int, w: Int = 0) =
         c.drawCircle(x.toFloat(), y.toFloat(), r.toFloat(), color(v, w))
@@ -132,7 +144,7 @@ private val fringe =
         "M28 100Q20 35 76 29Q117 11 157 22L148 39Q185 44 167 100L149 83L141 56Q102 84 69 77L81 65Q49 77 43 98Z",
     )
 
-fun Ink.doll(a: Look, head: Boolean = false, phase: Float = 0f) {
+fun Ink.doll(a: Look, head: Boolean = false, phase: Float = 0f, mouth: Float = 0f) {
     val skin = skins[a.skin].toInt()
     val blush = shade(skin, -.13f)
     val hair = hairColors[a.tone].toInt()
@@ -145,6 +157,8 @@ fun Ink.doll(a: Look, head: Boolean = false, phase: Float = 0f) {
     if (!head) oval(37, 237, 163, 255, 0x1d312729)
     c.save()
     c.translate(0f, -2.1f * sin(phase * 6.283f))
+    c.save()
+    c.scale(a.headX, a.headY, 100f, 110f)
     when (a.hair) {
         0 ->
             path(
@@ -191,6 +205,7 @@ fun Ink.doll(a: Look, head: Boolean = false, phase: Float = 0f) {
                 dot(42, 178, 11, dark)
             }
     }
+    c.restore()
     if (!head) {
         mirror {
             rect(66, 200, 94, 241, 12, skin)
@@ -239,6 +254,10 @@ fun Ink.doll(a: Look, head: Boolean = false, phase: Float = 0f) {
                 rect(78, 180, 122, 196, 7, shade(tee, -.12f))
             }
         }
+        // A short, soft underside to the fabric and a contact shadow beneath the chin.
+        path("M68 195Q99 200 132 195", 0x210e1b2a, 5)
+        path("M130 171L131 190", 0x190d1928, 6)
+        oval(66, 144, 134, 169, 0x2c371622)
         oval(81, 137, 119, 162, blush)
         if (a.extra == 3) {
             rect(108, 145, 128, 189, 7, 0xffab3135.toInt())
@@ -252,13 +271,19 @@ fun Ink.doll(a: Look, head: Boolean = false, phase: Float = 0f) {
             dot(121, 196, 3, white)
         }
     }
+    c.scale(a.headX, a.headY, 100f, 110f)
     c.rotate(sin(phase * 6.283f) * 1.5f, 100f, 123f)
     mirror {
         dot(37, 107, 15, skin)
         dot(36, 109, 7, blush)
     }
-    path(facePaths[a.face], skin)
-    path(fringe[a.hair], hair)
+    tinted(facePaths[a.face], shade(skin, .085f), shade(skin, -.07f))
+    c.save()
+    c.clipPath(paths.getValue(facePaths[a.face]))
+    c.translate(0f, 4f)
+    path(fringe[a.hair], 0x282f1720)
+    c.restore()
+    tinted(fringe[a.hair], shade(hair, .06f), shade(hair, -.23f))
     when (a.hair) {
         3,
         9 -> {
@@ -300,6 +325,8 @@ fun Ink.doll(a: Look, head: Boolean = false, phase: Float = 0f) {
         path(brow, dark, 5)
     }
     for (x in listOf(73, 127)) {
+        c.save()
+        c.scale(a.eyeScale, a.eyeScale, x.toFloat(), 105f)
         if (phase in .93f..0.966f || a.eyes == 2 || (a.eyes == 3 && x == 127)) {
             c.save()
             c.translate(x.toFloat(), 106f)
@@ -310,11 +337,17 @@ fun Ink.doll(a: Look, head: Boolean = false, phase: Float = 0f) {
             rect(x - k, 89, x + k, 121, k, white)
             rect(x - 7, 94, x + 10, 118, 9, black)
             dot(x - 2, 100, 3, white)
+            dot(x + 5, 111, 2, 0x99fff2db.toInt())
         }
+        c.restore()
     }
     if (a.detail == 3) dot(140, 123, 2, black)
     path("M97 114Q100 118 104 114", blush, 5)
-    when (a.smile) {
+    if (mouth > .05f) {
+        val gap = (mouth * 7).roundToInt()
+        oval(91, 129 - gap, 109, 131 + gap, black)
+        if (gap >= 3) oval(94, 131, 106, 131 + gap, 0xffef665a.toInt())
+    } else when (a.smile) {
         0 -> {
             path("M84 124H116Q115 141 100 141Q85 141 84 124Z", black)
             path("M90 136Q100 130 110 136Q100 146 90 136", 0xffef665a.toInt())
@@ -344,16 +377,27 @@ fun Ink.doll(a: Look, head: Boolean = false, phase: Float = 0f) {
 }
 
 @Composable
-fun Portrait(a: Look, modifier: Modifier, head: Boolean = false, animated: Boolean = false) {
-    val phase = motion(animated, 4200)
+fun Portrait(
+    a: Look,
+    modifier: Modifier,
+    head: Boolean = false,
+    animated: Boolean = false,
+    speaking: Boolean = false,
+    zoom: Boolean = false,
+) {
+    val phase = motion(animated || speaking, 4200)
+    val syllable = motion(speaking, 310)
     Canvas(modifier.semantics { contentDescription = "${hairstyles[a.hair]}，${faces[a.face]}脸" }) {
         val canvas = drawContext.canvas.nativeCanvas
-        val height = if (head) 172 else 260
-        val k = min(size.width / 200f, size.height / height)
+        val width = if (zoom) 143f else 212f
+        val height = if (zoom) 105f else if (head) 187f else 270f
+        val k = min(size.width / width, size.height / height)
         canvas.save()
-        canvas.translate((size.width - 200 * k) / 2, (size.height - height * k) / 2)
+        canvas.clipRect(0f, 0f, size.width, size.height)
+        canvas.translate(size.width / 2 - 100 * k, size.height / 2 - (if (zoom) 106f else height / 2 - 9f) * k)
         canvas.scale(k, k)
-        Ink(canvas).doll(a, head, phase.value)
+        val opening = if (speaking) abs(sin(3.14159f * syllable.value)) else 0f
+        Ink(canvas).doll(a, head, phase.value, opening)
         canvas.restore()
     }
 }

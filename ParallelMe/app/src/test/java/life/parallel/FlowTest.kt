@@ -170,6 +170,10 @@ class FlowTest {
         demo()
         click("我的")
         click("捏脸造型")
+        click("照片对照")
+        click("跳过")
+        ui.onNodeWithText("照片对照").assertExists()
+        ui.onNodeWithText("移除照片").assertDoesNotExist()
         shot("face")
         click("小熊双丸")
         click("保存平行身份")
@@ -189,6 +193,8 @@ class FlowTest {
         scroll("下一幕")
         scroll("选择另一种安排  →")
         click("以雨天为主题")
+        Assert.assertEquals(30, v.life.jobs.first().minutes)
+        scroll("同步到计划")
         Assert.assertEquals(15, v.life.jobs.first().minutes)
         scroll("下一幕")
         scroll("写下今日复盘")
@@ -207,21 +213,38 @@ class FlowTest {
         scroll("去认识接待人")
         scroll("陈知 · 摄影师")
         scroll("预约观察   ¥200")
+        ui.waitUntil(10000) { ui.onAllNodes(hasText("选择演示会员") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         scroll("选择演示会员")
         scroll("模拟开通")
         click("确认模拟支付")
         Assert.assertEquals(1, v.life.member)
         Assert.assertEquals("book", v.route)
+        ui.waitUntil(10000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size >= 2 }
         ui.onAllNodes(hasSetTextAction())[1].performTextInput("小林")
         scroll("我了解体验范围、随时停止与取消规则")
         scroll("我了解保险确认仅供演示，没有签发保单")
         scroll("提交演示预约")
+        ui.waitUntil(10000) { !v.savingVisit && v.life.visits.size == 1 }
         Assert.assertEquals(1, v.life.visits.size)
         scroll("查看与管理  →")
         scroll("已核对场地、跟进人员和体验范围（演示）")
+        ui.waitUntil(10000) { !v.savingVisit && v.life.visits.first().ready }
         ui.onAllNodes(hasSetTextAction())[0].performTextInput("光线")
         scroll("模拟完成并保存心得")
+        ui.waitUntil(10000) { !v.savingVisit && v.life.observed(0) }
         Assert.assertTrue(v.life.observed(0))
+        ui.runOnIdle {
+            val tasks = listOf(Job("观察测试", 90, kind = 1), Job("实践测试", 35, kind = 2))
+            v.save(v.life.copy(jobs = tasks + v.life.jobs))
+        }
+        scroll("根据观察安排实践")
+        ui.onNodeWithText("计划练习 · 35 分钟，日历任务保持不变。").assertExists()
+        ui.onNodeWithText("计划练习 · 90 分钟，日历任务保持不变。").assertDoesNotExist()
+        ui.onNode(hasSetTextAction() and hasText("最想尝试的事")).assertTextContains("光线")
+        ui.onNodeWithContentDescription("返回").performClick()
+        ui.onNodeWithText("根据观察安排实践").assertExists()
+        ui.onNodeWithText("光线").assertExists()
+        Assert.assertEquals(1, v.life.visits.size)
         ui.runOnIdle { v.go("world") }
         click("和暖暖聊聊  →")
         shot("chat")
