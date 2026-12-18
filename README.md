@@ -6,7 +6,7 @@ Parallel Me lets you try a new career for half an hour. Choose photography, coff
 
 **Android 2.0.1** · Android 8.0+ · Simplified Chinese · Offline demo
 
-[Download the tested APK · 2.0.1](downloads/ParallelMe-2.0.1-release.apk?raw=true) · [Install or upgrade](ParallelMe/README.md#install-on-a-computer) · [Build from source](ParallelMe/README.md#build-from-source) · [Testing and feedback](#testing-and-feedback)
+[Download the tested APK · 2.0.1](downloads/ParallelMe-2.0.1-release.apk?raw=true) · [Install or upgrade](ParallelMe/README.md#install-on-a-computer) · [Build from source](ParallelMe/README.md#build-from-source) · [Documents](#documents) · [Testing](#testing-and-feedback)
 
 <p align="center">
   <img src="docs/images/candidate-upgrade.png" width="27%" alt="Home screen showing Lin Yue’s next photography task">
@@ -53,13 +53,17 @@ Daily tasks earn 50 gems each. A striped shirt (70) and jeans (40) cost 110 toge
 
 *Left to right · Home in 1.0.1, lighting comparison in 2.0.0, and the 2.0.0 rainy-day preview.*
 
+## Documents
+
+| Document | Web | Original | Contents |
+| --- | --- | --- | --- |
+| **Business plan** | [Read online](docs/read/business-plan.md) | [Download PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/Parallel_Me_Business_Plan.pdf) | 34 pages covering the idea, audience, pilot and finances. |
+| **Classmate feedback** | [Read online](docs/read/feedback.md) | [Download PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/docs/ParallelMe-Feedback-2.0.1.pdf) | 15 classmates, 28 suggestions and the decisions behind each change. |
+| **Huawei cloud compatibility** | [Read online](docs/read/compatibility.md) | [Download PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/docs/ParallelMe-Cloud-Compatibility-2.0.1.pdf) | All eight devices passed on 18 December 2026. Pages 2–4 show the Huawei console and pages 7–8 show the warnings. |
+
 ## Testing and feedback
 
-| Evidence | What we learned |
-| --- | --- |
-| [Classmate feedback (PDF)](docs/ParallelMe-Feedback-2.0.1.pdf) | 15 classmates contributed 28 suggestions. We implemented 16 priority changes and seven extensions, and deferred five ideas. |
-| [Huawei cloud compatibility report (PDF)](docs/ParallelMe-Cloud-Compatibility-2.0.1.pdf) | All eight devices passed on 18 December 2026. Our report includes Huawei console screenshots on pages 2–4 and nine device captures on pages 7–8. |
-| [Android test results and coverage](ParallelMe/Verification.md) | 68 local Android checks passed. The verification notes identify the builds, test environments and remaining device checks. |
+We implemented 16 priority changes and seven extensions from the classmate trial. Five ideas remain for later. All 68 local Android checks passed. [See the test results and remaining device checks](ParallelMe/Verification.md).
 
 Huawei flagged three possible blank screens on two phones. One black frame appeared between launcher screens on Honor Play4T. The two white frames on Honor 30 Pro+ showed the system image search controls. We kept 2.0.1 because the captures did not establish a persistent failure inside the app.
 
@@ -67,7 +71,7 @@ The classmate trial helped us refine the interface. We still need to test with o
 
 ## Project archive
 
-- **Phase 1 · Concept** · [Business plan (PDF)](Parallel_Me_Business_Plan.pdf) · [Phase 1 slides (PPTX)](Parallel_Me_Presentation.pptx)
+- **Phase 1 · Concept** · [Business plan](docs/read/business-plan.md) · [Phase 1 slides (PPTX)](Parallel_Me_Presentation.pptx)
 - **Phase 2 · Interaction design** · [Download the browser prototype (HTML)](Parallel_Me_Phase2_Demo.html?raw=true) · [Phase 2 slides (PPTX)](Parallel_Me_Phase2_Presentation.pptx)
 - **Phase 3 · Android** · [Kotlin source and setup](ParallelMe/) · [16 pixel-art settings](docs/images/scenes.png)
 

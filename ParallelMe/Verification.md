@@ -20,7 +20,7 @@ The upgrade APK matches the certificate of the archived 1.0.1 download. Installa
 
 On 18 December 2026, **all eight devices passed** Huawei Cloud Testing with the signed 2.0.1 Release. The run took 14 minutes and 9 seconds. The console flagged three possible blank screens on two devices. One black frame came between two launcher images on Honor Play4T. The two white frames on Honor 30 Pro+ showed the image picker’s search field and Back button. We kept 2.0.1 because the captures did not establish a persistent failure inside the app.
 
-Our [compatibility report (PDF)](../docs/ParallelMe-Cloud-Compatibility-2.0.1.pdf) combines Huawei’s online results with our review of the warnings.
+Our compatibility report combines Huawei’s online results with our review of the warnings. [Read online](../docs/read/compatibility.md) · [Download PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/docs/ParallelMe-Cloud-Compatibility-2.0.1.pdf)
 
 - **Pages 2–4** show the Huawei task, the report overview and the eight-device results table. We removed the account details from the top right of the task screenshot.
 - **Pages 5–6** list the device profiles and all 11 checks. The two orange indicators identify two phones. The overview counts three separate warnings.
@@ -55,4 +55,4 @@ The supplied Android 17 emulator records show a same-key upgrade from 1.0.1 to 2
 
 Manual device checks remain for low-memory photo selection, Chinese speech and screen readers, hardware key storage, notification permissions and the signed upgrade path. A successful reinstall does not establish data retention during an upgrade from 1.0.1.
 
-[Classmate feedback](../docs/ParallelMe-Feedback-2.0.1.pdf) is tracked separately. The team confirmed that the 15 participant IDs correspond to different classmates. The register contains summarized suggestions and follow-up checks.
+[Classmate feedback](../docs/read/feedback.md) is tracked separately. The team confirmed that the 15 participant IDs correspond to different classmates. The register contains summarized suggestions and follow-up checks.
