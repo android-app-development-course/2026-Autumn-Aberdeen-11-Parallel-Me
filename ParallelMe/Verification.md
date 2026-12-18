@@ -20,7 +20,14 @@ The upgrade APK matches the certificate of the archived 1.0.1 download. Installa
 
 On 18 December 2026, **all eight devices passed** Huawei Cloud Testing with the signed 2.0.1 Release. The run took 14 minutes and 9 seconds. The console flagged three possible blank screens on two devices. One black frame came between two launcher images on Honor Play4T. The two white frames on Honor 30 Pro+ showed the image picker’s search field and Back button. We kept 2.0.1 because the captures did not establish a persistent failure inside the app.
 
-[Compatibility report with per-device results](../docs/ParallelMe-Cloud-Compatibility-2.0.1.pdf). The PDF is our summary of Huawei’s online report with original device captures. In the Huawei project, open Cloud Testing and select `ParallelMe_2_0_1_Compatibility`. For the warnings, check Honor Play4T steps 131–134 and Honor 30 Pro+ steps 62–64 and 68–69. The Play4T calendar shows that the run got past sign-in. The run did not exercise every feature.
+Our [compatibility report (PDF)](../docs/ParallelMe-Cloud-Compatibility-2.0.1.pdf) combines Huawei’s online results with our review of the warnings.
+
+- **Pages 2–4** show the Huawei task, the report overview and the eight-device results table. We removed the account details from the top right of the task screenshot.
+- **Pages 5–6** list the device profiles and all 11 checks. The two orange indicators identify two phones. The overview counts three separate warnings.
+- **Pages 7–8** show Play4T steps 131–134 and Honor 30 Pro+ steps 62–64 and 68–69. The Play4T calendar confirms that the run reached a screen beyond sign-in.
+- **Page 9** identifies the APK and the test scope. Project members can open Cloud Testing in AppGallery Connect and look up `ParallelMe_2_0_1_Compatibility` to inspect the original report.
+
+An automated pass on eight devices leaves some features untested. See [open device checks](#open-device-checks).
 
 ## Local rerun
 
