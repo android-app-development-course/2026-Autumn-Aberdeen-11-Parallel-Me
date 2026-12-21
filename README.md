@@ -1,12 +1,14 @@
 # Parallel Me | Life Exploration Lab
 
+**English** · [简体中文](README.zh-CN.md)
+
 *Before you change your life, try another one.*
 
 Parallel Me lets you try a new career for half an hour. Choose photography, coffee making or content creation. Rehearse a working day, then turn one idea into a task on your calendar.
 
 **Android 2.0.1** · Android 8.0+ · Simplified Chinese · Offline demo
 
-[Download the tested APK · 2.0.1](downloads/ParallelMe-2.0.1-release.apk?raw=true) · [Install or upgrade](ParallelMe/README.md#install-on-a-computer) · [Build from source](ParallelMe/README.md#build-from-source) · [Documents](#documents) · [Testing](#testing-and-feedback)
+[Download the tested APK · 2.0.1](downloads/ParallelMe-2.0.1-release.apk?raw=true) · [Install or upgrade](ParallelMe/README.md#install-on-a-computer) · [Build from source](ParallelMe/README.md#build-from-source) · [Documents](#documents) · [Testing](#testing-and-feedback) · [Slides and video](#project-archive)
 
 <p align="center">
   <img src="docs/images/candidate-upgrade.png" width="27%" alt="Home screen showing Lin Yue’s next photography task">
@@ -71,9 +73,11 @@ The classmate trial helped us refine the interface. We still need to test with o
 
 ## Project archive
 
-- **Phase 1 · Concept** · [Business plan](docs/read/business-plan.md) · [Phase 1 slides (PPTX)](Parallel_Me_Presentation.pptx)
-- **Phase 2 · Interaction design** · [Download the browser prototype (HTML)](Parallel_Me_Phase2_Demo.html?raw=true) · [Phase 2 slides (PPTX)](Parallel_Me_Phase2_Presentation.pptx)
-- **Phase 3 · Android** · [Kotlin source and setup](ParallelMe/) · [16 pixel-art settings](docs/images/scenes.png)
+| Phase | Presentation | Project materials |
+| --- | --- | --- |
+| 1 · Concept | [Phase 1 slides (PPTX)](Parallel_Me_Presentation.pptx?raw=true) | [Business plan](docs/read/business-plan.md) |
+| 2 · Interaction design | [Phase 2 slides (PPTX)](Parallel_Me_Phase2_Presentation.pptx?raw=true) | [Download the browser prototype (HTML)](Parallel_Me_Phase2_Demo.html?raw=true) |
+| 3 · Android | [Phase 3 presentation (PPTX, 28 slides)](Parallel_Me_Phase3_Presentation.pptx?raw=true) | [Download the demo video (MP4, 34:18)](Parallel_Me_Phase3_Video.mp4?raw=true) · [Kotlin source and setup](ParallelMe/) · [16 pixel-art settings](docs/images/scenes.png) |
 
 The Android app uses Jetpack Compose, Room and DataStore. The guide works offline with optional model support. Community interactions stay on one installation. Visits, agreements, payments and insurance are classroom simulations.
 
