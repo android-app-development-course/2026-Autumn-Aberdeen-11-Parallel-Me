@@ -1,0 +1,26 @@
+﻿AVD: ParallelTest
+SHA-256: 
+1870EF4F1177BF443BEA9A3B358187B58F47828ACF8DDEB5B537A7E689F0AB92
+ro.build.version.release = 17
+ro.build.version.sdk = 37
+Physical size: 1080x2400
+Performing Streamed Install
+Success
+
+    versionCode=4 minSdk=26 targetSdk=37
+    versionName=2.0.1
+Starting: Intent { cmp=life.parallel/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: life.parallel/.MainActivity
+TotalTime: 667
+WaitTime: 668
+Complete
+
+
+External picker: mCurrentFocus=Window{7b1ab0b u0 com.google.android.providers.media.module/com.android.providers.media.photopicker.PhotoPickerGetContentActivity}
+Returned to journal: True
+mCurrentFocus=Window{6aaa38b u0 life.parallel/life.parallel.MainActivity}
+Light text after cancel: True
+Landscape: ['Parallel Me', '200', '12 月 19 日   /   星期六', '你好，林悦', '和暖暖聊聊  →', '今日任务  ·  30 分钟', '找出三种摄影用光', '开始推演', '世界', '计划', '广场', '旅程']
+After rotation: ['Parallel Me', '200', '12 月 19 日   /   星期六', '你好，林悦', '和暖暖聊聊  →', '今日任务  ·  30 分钟', '找出三种摄影用光', '开始推演', '摄影师计划', '今天已完成 0 / 1 项', '换一种生活试试', '摄影师']
