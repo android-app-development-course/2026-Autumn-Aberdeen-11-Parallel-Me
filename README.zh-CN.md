@@ -1,14 +1,16 @@
-# Parallel Me · 人生探索实验室
+# Parallel Me · 平行人生实验室
 
 [English](README.md) · **简体中文**
 
 *先试试另一种生活，再决定要不要改变。*
 
-如果只有半小时，你会怎样体验一份新职业？在 Parallel Me 里，你可以选择摄影、咖啡制作或内容创作，跟着像素场景体验一个工作日，再把最想尝试的一件事写进日历。
+平行人生实验室让你在照顾好当下生活的同时，试一试曾经向往的另一种可能。从摄影、咖啡制作或内容创作开始，推演平常的一天，亲手完成一件小事，再决定哪些体验值得带回自己的日常。
 
 **Android 2.0.1** · 支持 Android 8.0 及以上版本 · 简体中文界面 · 支持离线演示
 
 [下载云测版 APK · 2.0.1](downloads/ParallelMe-2.0.1-release.apk?raw=true) · [安装与升级](ParallelMe/README.md#install-on-a-computer) · [从源码构建](ParallelMe/README.md#build-from-source) · [项目文档](#项目文档) · [测试与反馈](#测试与反馈) · [演示文稿与视频](#项目归档)
+
+[下载新版离线 HTML](Parallel_Me_Interactive_Demo.html?raw=true) · [源码 ZIP](downloads/ParallelMe-Android-Source.zip) · [完整归档目录](docs/Archive.md)
 
 <p align="center">
   <img src="docs/images/candidate-upgrade.png" width="27%" alt="首页显示林悦接下来的摄影观察任务">
@@ -57,9 +59,11 @@
 
 ## 项目文档
 
-| 文档 | 网页版 | 原文件 | 内容 |
+| 文档 | 阅读 | 下载 | 内容 |
 | --- | --- | --- | --- |
-| **商业计划书** | [在线阅读](docs/read/business-plan.md) | [下载 PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/Parallel_Me_Business_Plan.pdf) | 共 34 页，介绍产品构想、目标用户、试点方案和财务测算。 |
+| **应用商业计划（英文）** | [PDF](docs/ParallelMe-Business-Plan.pdf) | [Word](docs/ParallelMe-Business-Plan.docx) | 15 页，结合实际产品与测试结果重估广州试点、接待容量与财务情景。 |
+| **软件设计文档（英文）** | [PDF](docs/ParallelMe-Software-Design.pdf) | [Word](docs/ParallelMe-Software-Design.docx) | 20 页，涵盖需求、架构、界面、技术、测试和用户体验。 |
+| **第一阶段商业计划原稿** | [在线阅读](docs/read/business-plan.md) | [下载 PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/Parallel_Me_Business_Plan.pdf) | 原始构想，共 34 页。现行试点与财务假设见上方应用商业计划。 |
 | **同学试用反馈** | [在线阅读](docs/read/feedback.md) | [下载 PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/docs/ParallelMe-Feedback-2.0.1.pdf) | 汇总 15 名同学的 28 条建议，记录每项改动的依据。 |
 | **华为云兼容性测试报告** | [在线阅读](docs/read/compatibility.md) | [下载 PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/docs/ParallelMe-Cloud-Compatibility-2.0.1.pdf) | 2026 年 12 月 18 日，8 台设备全部通过。第 2–4 页为平台截图，第 7–8 页为告警复核。 |
 
@@ -73,11 +77,15 @@
 
 ## 项目归档
 
+[归档目录与校验信息](docs/Archive.md) · [项目讨论与决策记录](docs/Project-Discussion.md)
+
 | 阶段 | 演示文稿 | 项目材料 |
 | --- | --- | --- |
-| 第一阶段 · 产品构想 | [第一阶段 PPTX](Parallel_Me_Presentation.pptx?raw=true) | [商业计划书](docs/read/business-plan.md) |
-| 第二阶段 · 交互设计 | [第二阶段 PPTX](Parallel_Me_Phase2_Presentation.pptx?raw=true) | [下载浏览器原型（HTML）](Parallel_Me_Phase2_Demo.html?raw=true) |
-| 第三阶段 · Android 实现 | [第三阶段 PPTX（28 页）](Parallel_Me_Phase3_Presentation.pptx?raw=true) | [下载演示视频（MP4，34 分 18 秒）](Parallel_Me_Phase3_Video.mp4?raw=true) · [Kotlin 源码与配置](ParallelMe/) · [16 个像素场景](docs/images/scenes.png) |
+| 第一阶段 · 产品构想 | [第一阶段 PPTX](Parallel_Me_Presentation.pptx?raw=true) | [初始商业计划书](docs/read/business-plan.md) |
+| 第二阶段 · 交互设计 | [第二阶段 PPTX](Parallel_Me_Phase2_Presentation.pptx?raw=true) | [下载浏览器原型（HTML）](Parallel_Me_Phase2_Demo.html?raw=true) · [界面演示视频（MP4，02:52）](Parallel_Me_Phase2_Demo.mp4?raw=true) |
+| 第三阶段 · Android 实现 | [第三阶段 PPTX（28 页）](Parallel_Me_Phase3_Presentation.pptx?raw=true) | [下载演示视频（MP4，34 分 18 秒）](Parallel_Me_Phase3_Video.mp4?raw=true) · [Kotlin 源码与配置](ParallelMe/) · [16 个像素场景](docs/images/scenes.png) · [新版 HTML 交互演示](Parallel_Me_Interactive_Demo.html?raw=true) |
+
+下载新版 HTML 后用浏览器打开。页面状态只在本次演示中保留，刷新后重置。持久化账号与设备服务请在 Android 应用中体验。
 
 应用采用 Jetpack Compose、Room 和 DataStore。探索向导可离线运行，也可选接模型服务。社区互动仅限同一安装中的本地账号。职业体验预约、协议、支付和保险均为课程模拟。
 

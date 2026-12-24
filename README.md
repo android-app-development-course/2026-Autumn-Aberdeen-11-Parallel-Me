@@ -4,11 +4,13 @@
 
 *Before you change your life, try another one.*
 
-Parallel Me lets you try a new career for half an hour. Choose photography, coffee making or content creation. Rehearse a working day, then turn one idea into a task on your calendar.
+Parallel Me helps you try a life you once imagined without giving up your current commitments. Pick photography, coffee making or content creation. Rehearse an ordinary day, try a small task and decide what to keep, change or leave behind.
 
 **Android 2.0.1** · Android 8.0+ · Simplified Chinese · Offline demo
 
 [Download the tested APK · 2.0.1](downloads/ParallelMe-2.0.1-release.apk?raw=true) · [Install or upgrade](ParallelMe/README.md#install-on-a-computer) · [Build from source](ParallelMe/README.md#build-from-source) · [Documents](#documents) · [Testing](#testing-and-feedback) · [Slides and video](#project-archive)
+
+[Try the offline HTML demo](Parallel_Me_Interactive_Demo.html?raw=true) · [Download source ZIP](downloads/ParallelMe-Android-Source.zip) · [Full archive](docs/Archive.md)
 
 <p align="center">
   <img src="docs/images/candidate-upgrade.png" width="27%" alt="Home screen showing Lin Yue’s next photography task">
@@ -57,9 +59,11 @@ Daily tasks earn 50 gems each. A striped shirt (70) and jeans (40) cost 110 toge
 
 ## Documents
 
-| Document | Web | Original | Contents |
+| Document | Read | Download | Contents |
 | --- | --- | --- | --- |
-| **Business plan** | [Read online](docs/read/business-plan.md) | [Download PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/Parallel_Me_Business_Plan.pdf) | 34 pages covering the idea, audience, pilot and finances. |
+| **Final application business plan** | [PDF](docs/ParallelMe-Business-Plan.pdf) | [Word](docs/ParallelMe-Business-Plan.docx) | 15 pages covering the product, evidence, proposed pilot, host capacity and financial scenarios. |
+| **Software design document** | [PDF](docs/ParallelMe-Software-Design.pdf) | [Word](docs/ParallelMe-Software-Design.docx) | 20 pages covering requirements, architecture, interface, engineering, tests and user experience. |
+| **Original concept plan** | [Read online](docs/read/business-plan.md) | [Download PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/Parallel_Me_Business_Plan.pdf) | Historical proposal, 34 pages. See the final business plan above for current assumptions. |
 | **Classmate feedback** | [Read online](docs/read/feedback.md) | [Download PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/docs/ParallelMe-Feedback-2.0.1.pdf) | 15 classmates, 28 suggestions and the decisions behind each change. |
 | **Huawei cloud compatibility** | [Read online](docs/read/compatibility.md) | [Download PDF](https://raw.githubusercontent.com/android-app-development-course/2026-Autumn-Aberdeen-11-Parallel-Me/main/docs/ParallelMe-Cloud-Compatibility-2.0.1.pdf) | All eight devices passed on 18 December 2026. Pages 2–4 show the Huawei console and pages 7–8 show the warnings. |
 
@@ -73,11 +77,15 @@ The classmate trial helped us refine the interface. We still need to test with o
 
 ## Project archive
 
+[Archive and checksums](docs/Archive.md) · [Project discussion and decisions](docs/Project-Discussion.md)
+
 | Phase | Presentation | Project materials |
 | --- | --- | --- |
-| 1 · Concept | [Phase 1 slides (PPTX)](Parallel_Me_Presentation.pptx?raw=true) | [Business plan](docs/read/business-plan.md) |
-| 2 · Interaction design | [Phase 2 slides (PPTX)](Parallel_Me_Phase2_Presentation.pptx?raw=true) | [Download the browser prototype (HTML)](Parallel_Me_Phase2_Demo.html?raw=true) |
-| 3 · Android | [Phase 3 presentation (PPTX, 28 slides)](Parallel_Me_Phase3_Presentation.pptx?raw=true) | [Download the demo video (MP4, 34:18)](Parallel_Me_Phase3_Video.mp4?raw=true) · [Kotlin source and setup](ParallelMe/) · [16 pixel-art settings](docs/images/scenes.png) |
+| 1 · Concept | [Phase 1 slides (PPTX)](Parallel_Me_Presentation.pptx?raw=true) | [Original business plan](docs/read/business-plan.md) |
+| 2 · Interaction design | [Phase 2 slides (PPTX)](Parallel_Me_Phase2_Presentation.pptx?raw=true) | [Download the browser prototype (HTML)](Parallel_Me_Phase2_Demo.html?raw=true) · [Design video (MP4, 02:52)](Parallel_Me_Phase2_Demo.mp4?raw=true) |
+| 3 · Android | [Phase 3 presentation (PPTX, 28 slides)](Parallel_Me_Phase3_Presentation.pptx?raw=true) | [Download the demo video (MP4, 34:18)](Parallel_Me_Phase3_Video.mp4?raw=true) · [Kotlin source and setup](ParallelMe/) · [16 pixel-art settings](docs/images/scenes.png) · [Updated interactive HTML](Parallel_Me_Interactive_Demo.html?raw=true) |
+
+Download and open the updated HTML in a browser. Reloading resets the demo. Use the Android app for persistent accounts and device services.
 
 The Android app uses Jetpack Compose, Room and DataStore. The guide works offline with optional model support. Community interactions stay on one installation. Visits, agreements, payments and insurance are classroom simulations.
 
